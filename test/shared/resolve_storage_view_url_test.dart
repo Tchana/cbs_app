@@ -13,4 +13,11 @@ void main() {
     ));
     expect(location, ('book-files', 'files/a b%20c.pdf', 'public'));
   });
+
+  test('parseSupabaseStorageObjectLocation recognises files kept in R2', () {
+    final location = parseSupabaseStorageObjectLocation(Uri.parse(
+      'https://x.supabase.co/functions/v1/r2-files/lesson-files/course/a.mp3',
+    ));
+    expect(location, ('lesson-files', 'course/a.mp3', 'r2'));
+  });
 }

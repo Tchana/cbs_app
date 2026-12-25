@@ -16,6 +16,13 @@ Future<String> resolveStorageViewUrl(String url) async {
   if (accessKind == 'sign') return trimmed;
 
   try {
+    if (accessKind == 'r2') {
+      final response = await Supabase.instance.client.functions.invoke(
+        'r2-files',
+        body: {'action': 'read', 'bucket': bucket, 'path': objectPath},
+      );
+      return (response.data as Map?)?['url'] as String? ?? trimmed;
+    }
     return await Supabase.instance.client.storage
         .from(bucket)
         .createSignedUrl(objectPath, 3600);
@@ -27,6 +34,11 @@ Future<String> resolveStorageViewUrl(String url) async {
 /// Returns `(bucket, objectPath, accessKind)` or null if not a storage object URL.
 (String, String, String)? parseSupabaseStorageObjectLocation(Uri uri) {
   final segments = uri.pathSegments;
+  // Large files kept in Cloudflare R2: /functions/v1/r2-files/<bucket>/<path>
+  final r2 = segments.indexOf('r2-files');
+  if (r2 >= 0 && r2 + 2 < segments.length) {
+    return (segments[r2 + 1], segments.sublist(r2 + 2).join('/'), 'r2');
+  }
   final objectIdx = segments.indexOf('object');
   if (objectIdx < 0 || objectIdx + 2 >= segments.length) return null;
 
