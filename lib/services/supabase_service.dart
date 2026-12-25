@@ -1121,6 +1121,42 @@ class SupabaseService {
     } catch (_) {}
   }
 
+  /// Only the creator of a room or an admin may use the three methods below.
+  Future<List<({String userId, String name})>> fetchRoomMembers(
+    String roomId,
+  ) async {
+    final res = await _client
+        .rpc('list_room_members', params: {'p_room_id': roomId}) as List;
+    return [
+      for (final row in res)
+        (
+          userId: (row as Map)['user_id'].toString(),
+          name: (row['full_name'] ?? '').toString(),
+        ),
+    ];
+  }
+
+  /// Returns false when no account uses this email.
+  Future<bool> addRoomMember(String roomId, String email) async {
+    try {
+      await _client.rpc(
+        'add_room_member',
+        params: {'p_room_id': roomId, 'p_email': email.trim()},
+      );
+      return true;
+    } on PostgrestException catch (e) {
+      if (e.code == 'P0002') return false;
+      rethrow;
+    }
+  }
+
+  Future<void> removeRoomMember(String roomId, String userId) async {
+    await _client.rpc(
+      'remove_room_member',
+      params: {'p_room_id': roomId, 'p_user_id': userId},
+    );
+  }
+
   Future<Set<String>> fetchMyRoomIds() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return {};

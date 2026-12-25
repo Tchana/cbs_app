@@ -39,5 +39,6 @@ Future<String> resolveStorageViewUrl(String url) async {
   if (objectIdx + 3 >= segments.length) return null;
 
   final objectPath = segments.sublist(objectIdx + 3).join('/');
-  return (bucket, Uri.decodeComponent(objectPath), accessKind);
+  // pathSegments are already decoded.
+  return (bucket, objectPath, accessKind);
 }

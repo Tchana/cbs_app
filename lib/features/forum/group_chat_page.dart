@@ -1,6 +1,7 @@
 import 'package:center_for_biblical_studies/data/group/group_data.dart';
 import 'package:center_for_biblical_studies/data/message/message_data.dart';
 import 'package:center_for_biblical_studies/data/message/user_data.dart';
+import 'package:center_for_biblical_studies/features/forum/room_members_dialog.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/auth_service.dart';
 import 'package:center_for_biblical_studies/services/chat_notification_service.dart';
@@ -297,6 +298,7 @@ class _GroupChatPageState extends State<GroupChatPage> {
           ],
         ),
         actions: [
+          RoomMembersButton(group: widget.group),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: fetchMessages,

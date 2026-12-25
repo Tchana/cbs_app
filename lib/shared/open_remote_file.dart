@@ -64,7 +64,7 @@ Future<void> openRemoteFile(
 
   final kind = resolveRemoteFileKind(url: trimmed, resourceType: resourceType);
   if (remoteFileKindOpensExternally(kind)) {
-    await launchExternalUrl(trimmed);
+    await launchExternalUrl(await resolveStorageViewUrl(trimmed));
     return;
   }
 

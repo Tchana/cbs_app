@@ -2,6 +2,7 @@ import 'package:center_for_biblical_studies/data/controllers/data_controller.dar
 import 'package:center_for_biblical_studies/data/group/group_data.dart';
 import 'package:center_for_biblical_studies/data/message/message_data.dart';
 import 'package:center_for_biblical_studies/features/forum/group_chat_page.dart';
+import 'package:center_for_biblical_studies/features/forum/room_members_dialog.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
@@ -544,15 +545,22 @@ class _DesktopForumChatHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: smallStyle18.copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: isDark
-                  ? CbsColors.darkTextPrimary
-                  : CbsColors.primaryBrown,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: smallStyle18.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    color: isDark
+                        ? CbsColors.darkTextPrimary
+                        : CbsColors.primaryBrown,
+                  ),
+                ),
+              ),
+              if (group != null) RoomMembersButton(group: group!),
+            ],
           ),
           if (description.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -1314,7 +1322,7 @@ class _CreateRoomPageState extends State<_CreateRoomPage> {
                   ),
                 ),
                 subtitle: Text(
-                  l10n.private,
+                  l10n.privateGroupHint,
                   style: verySmallStyle12.copyWith(
                     color: isDark
                         ? CbsColors.darkTextSecondary

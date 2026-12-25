@@ -102,6 +102,13 @@ class AppLocalizations {
       'group_name': 'Group name',
       'description': 'Description',
       'private_group': 'Private group',
+      'private_group_hint': 'Only the people you add can see it',
+      'members': 'Members',
+      'add_member': 'Add',
+      'remove_member': 'Remove',
+      'member_email': 'Email of the person to add',
+      'member_not_found': 'No account uses this email',
+      'members_error': 'The member list could not be updated',
       'create': 'Create',
       'groups': 'Groups',
       'no_groups': 'No groups yet',
@@ -425,6 +432,13 @@ class AppLocalizations {
       'group_name': 'Nom du groupe',
       'description': 'Description',
       'private_group': 'Groupe privé',
+      'private_group_hint': 'Visible seulement par les personnes ajoutées',
+      'members': 'Membres',
+      'add_member': 'Ajouter',
+      'remove_member': 'Retirer',
+      'member_email': 'E-mail de la personne à ajouter',
+      'member_not_found': 'Aucun compte n\'utilise cet e-mail',
+      'members_error': 'La liste des membres n\'a pas pu être modifiée',
       'create': 'Créer',
       'groups': 'Groupes',
       'no_groups': 'Aucun groupe',
@@ -783,6 +797,13 @@ class AppLocalizations {
   String get groupName => translate('group_name');
   String get description => translate('description');
   String get privateGroup => translate('private_group');
+  String get privateGroupHint => translate('private_group_hint');
+  String get members => translate('members');
+  String get addMember => translate('add_member');
+  String get removeMember => translate('remove_member');
+  String get memberEmail => translate('member_email');
+  String get memberNotFound => translate('member_not_found');
+  String get membersError => translate('members_error');
   String get create => translate('create');
   String get groups => translate('groups');
   String get noGroups => translate('no_groups');
