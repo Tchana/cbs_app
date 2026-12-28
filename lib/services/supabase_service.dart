@@ -13,6 +13,7 @@ import 'package:center_for_biblical_studies/data/message/message_data.dart';
 import 'package:center_for_biblical_studies/data/message/user_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Replaces the previous REST API. Uses Supabase Auth + Database.
@@ -522,10 +523,15 @@ class SupabaseService {
     final res = await _client
         .from('assignments')
         .select(
-          'id,title,description,pdf_url,published,due_date,lesson_id,lesson:lessons(id,title),created_at',
+          'id,title,description,pdf_url,published,due_date,lesson_id,lesson:lessons(id,title),created_at,'
+          'questions:assignment_questions(id,type,points),'
+          'submissions:assignment_submissions(id,final_score_total,'
+          'answers:assignment_submission_answers(question_id,teacher_points))',
         )
         .eq('course_id', courseId)
         .eq('published', true)
+        // Teachers can read everyone's work; the list is about one's own.
+        .eq('submissions.student_id', _client.auth.currentUser?.id ?? '')
         .order('created_at', ascending: false);
 
     return (res as List).map((row) {
@@ -541,7 +547,8 @@ class SupabaseService {
       String assignmentId) async {
     final assignmentRes = await _client
         .from('assignments')
-        .select('id,title,description,pdf_url,due_date,lesson_id')
+        .select(
+            'id,title,description,pdf_url,due_date,lesson_id,lesson:lessons(title)')
         .eq('id', assignmentId)
         .maybeSingle();
 
@@ -551,7 +558,7 @@ class SupabaseService {
         .from('assignment_questions')
         .select('id,type,prompt,order_index,points')
         .eq('assignment_id', assignmentId)
-        .order('order_index');
+        .order('order_index', ascending: true);
 
     final questions = (questionsRes as List).map((qRow) {
       final q = qRow as Map<String, dynamic>;
@@ -576,7 +583,7 @@ class SupabaseService {
           .from('assignment_mcq_options')
           .select('id,question_id,option_text,order_index')
           .inFilter('question_id', mcqQuestionIds)
-          .order('order_index');
+          .order('order_index', ascending: true);
 
       final optionRows = (optionsRes as List).cast<Map<String, dynamic>>();
 
@@ -653,22 +660,29 @@ class SupabaseService {
     required String assignmentId,
     required List<Map<String, dynamic>> questions,
     required Map<String, String?> selectedOptionByQuestionId,
-    required Map<String, File?> openPdfByQuestionId,
+    required Map<String, PlatformFile?> fileByQuestionId,
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
       throw Exception('Not authenticated');
     }
 
-    // Insert submission first so we can build student answer storage paths.
+    // The submission comes first: file paths and their permissions use its id.
+    // One left without answers by a failed attempt is reused.
     final submissionRes = await _client
-        .from('assignment_submissions')
-        .insert({
-          'assignment_id': assignmentId,
-          'student_id': userId,
-        })
-        .select('id')
-        .maybeSingle();
+            .from('assignment_submissions')
+            .select('id')
+            .eq('assignment_id', assignmentId)
+            .eq('student_id', userId)
+            .maybeSingle() ??
+        await _client
+            .from('assignment_submissions')
+            .insert({
+              'assignment_id': assignmentId,
+              'student_id': userId,
+            })
+            .select('id')
+            .maybeSingle();
 
     if (submissionRes == null) {
       throw Exception('Failed to create submission');
@@ -679,7 +693,9 @@ class SupabaseService {
       throw Exception('Missing submission id');
     }
 
-    // Upload/open answer PDFs (optional) and insert per-question answer rows.
+    // Upload the files, then save all answers together so that a failure never
+    // leaves half of them.
+    final answers = <Map<String, dynamic>>[];
     for (final q in questions) {
       final qid = q['id']?.toString();
       if (qid == null) continue;
@@ -687,18 +703,19 @@ class SupabaseService {
 
       if (type == 'mcq_single') {
         final selectedOptionId = selectedOptionByQuestionId[qid];
-        await _client.from('assignment_submission_answers').insert({
+        answers.add({
           'submission_id': submissionId,
           'question_id': qid,
           'selected_option_id': selectedOptionId,
           'student_answer_pdf_url': null,
         });
       } else if (type == 'open_pdf' || type == 'open_doc') {
-        final file = openPdfByQuestionId[qid];
+        final file = fileByQuestionId[qid];
         String? publicUrl;
 
         if (file != null) {
-          final ext = file.path.split('.').last.toLowerCase();
+          // Bytes rather than a path: a browser has no file paths.
+          final ext = file.name.split('.').last.toLowerCase();
           final fileName =
               '${DateTime.now().microsecondsSinceEpoch}.$ext';
           final storagePath = '$submissionId/$qid/$fileName';
@@ -707,12 +724,14 @@ class SupabaseService {
                   ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                   : ext == 'odt'
                       ? 'application/vnd.oasis.opendocument.text'
-                      : 'application/msword')
+                      : ext == 'rtf'
+                          ? 'application/rtf'
+                          : 'application/msword')
               : 'application/pdf';
 
-          await _client.storage.from('assignment-submissions').upload(
+          await _client.storage.from('assignment-submissions').uploadBinary(
                 storagePath,
-                file,
+                file.bytes!,
                 fileOptions: FileOptions(contentType: contentType),
               );
 
@@ -721,7 +740,7 @@ class SupabaseService {
               .getPublicUrl(storagePath);
         }
 
-        await _client.from('assignment_submission_answers').insert({
+        answers.add({
           'submission_id': submissionId,
           'question_id': qid,
           'selected_option_id': null,
@@ -730,6 +749,9 @@ class SupabaseService {
       } else {
         throw Exception('Unknown question type: $type');
       }
+    }
+    if (answers.isNotEmpty) {
+      await _client.from('assignment_submission_answers').insert(answers);
     }
   }
 

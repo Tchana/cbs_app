@@ -1,5 +1,6 @@
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
 import 'package:center_for_biblical_studies/features/courses/document_viewer_screen.dart';
+import 'package:center_for_biblical_studies/features/reader/document_reader_screen.dart';
 import 'package:center_for_biblical_studies/features/courses/native_pdf_viewer_screen.dart';
 import 'package:center_for_biblical_studies/features/courses/video_viewer_screen.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
@@ -71,7 +72,23 @@ Future<void> openRemoteFile(
   final bookCacheId = (bookId ?? '').trim();
   final lessonCacheId = (lessonId ?? '').trim();
 
-  // Windows/Linux/web: no full in-app document WebView — open in browser.
+  // Web and Windows desktop have their own reading screen.
+  if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) {
+    final screen = DocumentReaderScreen(
+      url: trimmed,
+      title: title,
+      bookId: bookCacheId,
+    );
+    final nav = Get.key.currentState;
+    if (nav != null) {
+      await nav.push<void>(MaterialPageRoute(builder: (_) => screen));
+      return;
+    }
+    await Get.to(() => screen);
+    return;
+  }
+
+  // Linux has no in-app viewer: hand the file to the browser.
   if (!PlatformCapabilities.supportsInAppWebView &&
       !PlatformCapabilities.supportsNativePdfView) {
     final signed = await resolveStorageViewUrl(trimmed);

@@ -1,13 +1,11 @@
-// ignore_for_file: deprecated_member_use
-
-import 'dart:io';
-
-import 'package:center_for_biblical_studies/shared/open_remote_file.dart';
+import 'package:center_for_biblical_studies/features/assignments/assignment_drafts.dart';
+import 'package:center_for_biblical_studies/features/assignments/assignment_status.dart';
+import 'package:center_for_biblical_studies/features/assignments/assignment_view.dart';
+import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
+import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
-import 'package:center_for_biblical_studies/utils/app_colors.dart';
-import 'package:center_for_biblical_studies/utils/text_styles.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -28,14 +26,13 @@ class AssignmentPage extends StatefulWidget {
 class _AssignmentPageState extends State<AssignmentPage> {
   final SupabaseService _apiService = SupabaseService();
 
-  late Future<Map<String, dynamic>> _detailsFuture;
-  late Future<Map<String, dynamic>?> _submissionFuture;
+  late Future<List<Map<String, dynamic>?>> _future;
 
   Map<String, dynamic>? _details;
 
   // Answers state (only used when submission doesn't exist yet).
   final _selectedOptionByQuestionId = <String, String?>{};
-  final _openPdfByQuestionId = <String, File?>{};
+  final _fileByQuestionId = <String, PlatformFile?>{};
 
   bool _submitting = false;
 
@@ -46,9 +43,33 @@ class _AssignmentPageState extends State<AssignmentPage> {
   }
 
   void _reload() {
-    _detailsFuture = _apiService.fetchAssignmentDetails(widget.assignmentId);
-    _submissionFuture =
-        _apiService.fetchMySubmissionForAssignment(widget.assignmentId);
+    // Kept in state: building a new future on each rebuild would flash the
+    // spinner every time an answer is picked.
+    _future = _load();
+  }
+
+  Future<List<Map<String, dynamic>?>> _load() async {
+    // Put back what was started earlier, before the questions are shown.
+    _selectedOptionByQuestionId
+        .addAll(await AssignmentDrafts.choices(widget.assignmentId));
+    _fileByQuestionId.addAll(AssignmentDrafts.files(widget.assignmentId));
+    return Future.wait<Map<String, dynamic>?>([
+      _apiService.fetchAssignmentDetails(widget.assignmentId),
+      _apiService.fetchMySubmissionForAssignment(widget.assignmentId),
+    ]);
+  }
+
+  void _select(String questionId, String optionId) {
+    setState(() => _selectedOptionByQuestionId[questionId] = optionId);
+    AssignmentDrafts.saveChoices(
+      widget.assignmentId,
+      _selectedOptionByQuestionId,
+    );
+  }
+
+  void _setFile(String questionId, PlatformFile? file) {
+    setState(() => _fileByQuestionId[questionId] = file);
+    AssignmentDrafts.files(widget.assignmentId)[questionId] = file;
   }
 
   void _initAnswerStateIfNeeded(List<Map<String, dynamic>> questions) {
@@ -59,8 +80,8 @@ class _AssignmentPageState extends State<AssignmentPage> {
       if (!_selectedOptionByQuestionId.containsKey(qid)) {
         _selectedOptionByQuestionId[qid] = null;
       }
-      if (!_openPdfByQuestionId.containsKey(qid)) {
-        _openPdfByQuestionId[qid] = null;
+      if (!_fileByQuestionId.containsKey(qid)) {
+        _fileByQuestionId[qid] = null;
       }
     }
   }
@@ -71,16 +92,14 @@ class _AssignmentPageState extends State<AssignmentPage> {
       allowedExtensions: isDoc
           ? ['doc', 'docx', 'odt', 'rtf']
           : ['pdf'],
+      withData: true,
     );
 
     if (res == null || res.files.isEmpty) return;
-    final path = res.files.single.path;
-    if (path == null || path.isEmpty) return;
+    final file = res.files.single;
+    if (file.bytes == null || !mounted) return;
 
-    final file = File(path);
-    setState(() {
-      _openPdfByQuestionId[questionId] = file;
-    });
+    _setFile(questionId, file);
   }
 
   Future<void> _submit() async {
@@ -112,17 +131,18 @@ class _AssignmentPageState extends State<AssignmentPage> {
         assignmentId: widget.assignmentId,
         questions: questions,
         selectedOptionByQuestionId: _selectedOptionByQuestionId,
-        openPdfByQuestionId: _openPdfByQuestionId,
+        fileByQuestionId: _fileByQuestionId,
       );
-
-      // Refresh.
-      final newSubmission =
-          await _apiService.fetchMySubmissionForAssignment(widget.assignmentId);
-
-      if (newSubmission != null) {
-        _reload();
-        if (mounted) setState(() {});
-      }
+      await AssignmentDrafts.clear(widget.assignmentId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.translate('a_sent'))));
+      setState(_reload);
+    } catch (e) {
+      debugPrint('Assignment submission failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.translate('a_failed'))));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -132,370 +152,75 @@ class _AssignmentPageState extends State<AssignmentPage> {
   Widget build(BuildContext context) {
     final l10n =
         AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? CbsColors.darkSurface : Colors.white;
-    final border = isDark
-        ? CbsColors.darkBorder.withValues(alpha: 0.9)
-        : CbsColors.primaryBrown.withValues(alpha: 0.18);
-    final titleColor =
-        isDark ? CbsColors.darkTextPrimary : CbsColors.primaryDark[800];
-    final bodyColor =
-        isDark ? CbsColors.darkTextSecondary : CbsColors.hintColor;
-    final accent = isDark ? CbsColors.brandGold : CbsColors.primaryBrown;
+    final t = DesktopTheme.of(context);
+    final side = Adaptive.isDesktop(context) ? DesktopTheme.gutter : 16.0;
+
     return Scaffold(
-      backgroundColor: isDark ? CbsColors.darkBg : CbsColors.backgroundColor,
+      backgroundColor: t.canvas,
       appBar: widget.embedded
           ? null
           : AppBar(
-              title: Text(
-                _details?['assignment']?['title']?.toString() ??
-                    l10n.assignmentTitleFallback,
-              ),
+              title: Text(l10n.assignmentTitleFallback),
               centerTitle: false,
             ),
       body: SafeArea(
         child: DesktopPageFrame(
           padding: EdgeInsets.zero,
           child: FutureBuilder<List<Map<String, dynamic>?>>(
-          future:
-              Future.wait<Map<String, dynamic>?>([_detailsFuture, _submissionFuture]),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Center(
-                child: CircularProgressIndicator(
-                  color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return Center(
+                  child: CircularProgressIndicator(color: t.accent),
+                );
+              }
+
+              final details = snapshot.data?[0];
+              var submission = snapshot.data?[1];
+
+              if (details == null) {
+                return Center(
+                  child: Text(
+                    l10n.assignmentNotFound,
+                    style: t.body(15, color: t.muted),
+                  ),
+                );
+              }
+
+              _details = details;
+              final assignment = details['assignment'] as Map<String, dynamic>;
+              final questions = (details['questions'] as List)
+                  .cast<Map<String, dynamic>>();
+              _initAnswerStateIfNeeded(questions);
+
+              final answers = (submission?['answers_by_question_id']
+                      as Map<String, dynamic>?) ??
+                  <String, dynamic>{};
+              if (!isHandedIn(submission, questions, answers)) {
+                submission = null;
+              }
+
+              return Padding(
+                // Inside the shell the courses page already sets the margins.
+                padding:
+                    EdgeInsets.symmetric(horizontal: widget.embedded ? 0 : side),
+                child: AssignmentView(
+                  assignment: assignment,
+                  questions: questions,
+                  submission: submission,
+                  selected: _selectedOptionByQuestionId,
+                  files: _fileByQuestionId,
+                  submitting: _submitting,
+                  onSelect: _select,
+                  onPick: _pickOpenFile,
+                  onRemove: (question) => _setFile(question, null),
+                  onSubmit: _submit,
                 ),
               );
-            }
-
-            final results = snapshot.data;
-            final details = results?[0];
-            final submission = results?[1];
-
-            if (details == null) {
-              return Center(
-                child: Text(
-                  l10n.assignmentNotFound,
-                  style: smallStyle18.copyWith(color: bodyColor),
-                ),
-              );
-            }
-
-            _details = details;
-
-            final assignment = details['assignment'] as Map<String, dynamic>;
-            final pdfUrl = assignment['pdf_url']?.toString();
-            final questions = (details['questions'] as List)
-                .cast<Map<String, dynamic>>();
-            _initAnswerStateIfNeeded(questions);
-
-            final answersByQuestionId =
-                (submission?['answers_by_question_id'] as Map<String, dynamic>?) ??
-                    <String, dynamic>{};
-
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                if (pdfUrl != null && pdfUrl.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      l10n.assignmentPdfLabel,
-                      style: smallStyle18.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: titleColor,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: border,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      color: isDark ? CbsColors.darkSurface : null,
-                    ),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        openRemoteFile(pdfUrl);
-                      },
-                      icon: Icon(Icons.picture_as_pdf_outlined, color: accent),
-                      label: Text(
-                        l10n.assignmentOpenPdf,
-                        style: smallStyle18.copyWith(
-                          color: accent,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-
-                Text(
-                  assignment['description']?.toString() ?? '',
-                  style: smallStyle18.copyWith(
-                    color: bodyColor,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                ...questions.map((q) {
-                  final qid = q['id']?.toString() ?? '';
-                  final type = (q['type'] ?? '').toString();
-                  final prompt = q['prompt']?.toString() ?? '';
-
-                  if (type == 'mcq_single') {
-                    final options =
-                        (q['options'] as List).cast<Map<String, dynamic>>();
-                    final selected = _selectedOptionByQuestionId[qid];
-
-                    final answer = answersByQuestionId[qid] as Map<String, dynamic>?;
-                    final submittedSelected =
-                        answer?['selected_option_id']?.toString();
-                    final mcqScore = answer?['mcq_points_awarded'];
-                    final showGrade = submission != null;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 18),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: border,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            prompt,
-                            style: smallStyle18.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: titleColor,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          ...options.map((o) {
-                            final optionId = o['id']?.toString() ?? '';
-                            final optionText = o['option_text']?.toString() ?? '';
-                            final groupVal =
-                                showGrade ? submittedSelected : selected;
-                            return RadioListTile<String>(
-                              value: optionId,
-                              groupValue: groupVal,
-                              title: Text(
-                                optionText,
-                                style: smallStyle18.copyWith(
-                                  fontSize: 14,
-                                  color: isDark
-                                      ? CbsColors.darkTextPrimary
-                                      : CbsColors.primaryDark[800],
-                                ),
-                              ),
-                              dense: true,
-                              onChanged: submission != null
-                                  ? null
-                                  : (v) {
-                                      setState(() {
-                                        _selectedOptionByQuestionId[qid] = v;
-                                      });
-                                    },
-                            );
-                          },
-                          ),
-                          if (showGrade) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.assignmentMcqPoints('${mcqScore ?? 0}'),
-                              style: smallStyle18.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: accent,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  }
-
-                  final isDocQuestion = type == 'open_doc';
-                  if (type != 'open_pdf' && type != 'open_doc') {
-                    return const SizedBox.shrink();
-                  }
-
-                  // open_pdf / open_doc file upload
-                  final answer = answersByQuestionId[qid] as Map<String, dynamic>?;
-                  final studentPdfUrl = answer?['student_answer_pdf_url']?.toString();
-                  final teacherPoints = answer?['teacher_points'];
-                  final teacherFeedback = answer?['teacher_feedback']?.toString();
-
-                  final pickedFile = _openPdfByQuestionId[qid];
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 18),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: border,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          prompt,
-                          style: smallStyle18.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: titleColor,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        if (submission == null) ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  pickedFile != null
-                                      ? l10n.assignmentPdfSelected(
-                                          pickedFile.path
-                                              .split(RegExp(r'[\\/]'))
-                                              .last,
-                                        )
-                                      : (isDocQuestion
-                                          ? 'No document selected (optional)'
-                                          : l10n.assignmentNoPdfSelectedOptional),
-                                  style: smallStyle18.copyWith(
-                                    color: bodyColor,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: () => _pickOpenFile(
-                                  qid,
-                                  isDoc: isDocQuestion,
-                                ),
-                                icon: const Icon(Icons.upload_file_rounded),
-                                label: Text(
-                                  isDocQuestion ? 'Upload document' : l10n.uploadPdf,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else ...[
-                          if (studentPdfUrl != null && studentPdfUrl.isNotEmpty) ...[
-                            TextButton.icon(
-                              onPressed: () {
-                                openRemoteFile(studentPdfUrl);
-                              },
-                              icon: const Icon(Icons.picture_as_pdf_outlined),
-                              label: Text(l10n.openSubmittedPdf),
-                            ),
-                          ] else ...[
-                            Text(
-                              l10n.assignmentNoPdfSubmitted,
-                              style: smallStyle18.copyWith(
-                                color: bodyColor,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 6),
-                          if (teacherPoints != null) ...[
-                            Text(
-                              l10n.assignmentTeacherPoints(
-                                teacherPoints.toString(),
-                              ),
-                              style: smallStyle18.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: accent,
-                              ),
-                            ),
-                            if (teacherFeedback != null && teacherFeedback.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                l10n.assignmentFeedbackPrefix(teacherFeedback),
-                                style: smallStyle18.copyWith(
-                                  color: titleColor,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ] else ...[
-                            Text(
-                              l10n.assignmentWaitingReview,
-                              style: smallStyle18.copyWith(
-                                color: bodyColor,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ],
-                    ),
-                  );
-                }),
-
-                if (submission != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    l10n.assignmentMcqScoreTotal(
-                      '${submission['mcq_score_total'] ?? 0}',
-                    ),
-                    style: smallStyle18.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: accent,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.assignmentFinalScoreTotal(
-                      '${submission['final_score_total'] ?? 0}',
-                    ),
-                    style: smallStyle18.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: titleColor,
-                    ),
-                  ),
-                ],
-
-                const SizedBox(height: 18),
-                if (submission == null)
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed:
-                          _submitting ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-                        foregroundColor:
-                            isDark ? CbsColors.brownNight : Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: _submitting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(l10n.submit),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+            },
+          ),
         ),
       ),
     );
   }
 }
-

@@ -107,6 +107,8 @@ class _CoursesPageState extends State<CoursesPage>
 
   String? _assignmentsCourseId;
   String? _assignmentId;
+  // Bumped to reload the list after an assignment has been open.
+  int _assignmentsVersion = 0;
 
   void _openAssignmentsInPlace(String courseId, AppLocalizations l10n) {
     setState(() {
@@ -138,6 +140,7 @@ class _CoursesPageState extends State<CoursesPage>
     setState(() {
       _widgetIndex = 2;
       _assignmentId = null;
+      _assignmentsVersion++;
     });
     _shell.setDetailHeader(
       l10n.assignmentsTitle,
@@ -302,6 +305,9 @@ class _CoursesPageState extends State<CoursesPage>
                 ),
                 if (_assignmentsCourseId != null)
                   CourseAssignmentsPage(
+                    key: ValueKey(
+                      '$_assignmentsCourseId-$_assignmentsVersion',
+                    ),
                     courseId: _assignmentsCourseId!,
                     embedded: isDesktop,
                     onOpenAssignment: isDesktop
@@ -313,6 +319,7 @@ class _CoursesPageState extends State<CoursesPage>
                   const SizedBox.shrink(),
                 if (_assignmentId != null)
                   AssignmentPage(
+                    key: ValueKey(_assignmentId),
                     assignmentId: _assignmentId!,
                     embedded: isDesktop,
                   )
