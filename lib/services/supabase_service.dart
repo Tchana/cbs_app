@@ -11,6 +11,7 @@ import 'package:center_for_biblical_studies/data/group/group_data.dart';
 import 'package:center_for_biblical_studies/data/library/library_data.dart';
 import 'package:center_for_biblical_studies/data/message/message_data.dart';
 import 'package:center_for_biblical_studies/data/message/user_data.dart';
+import 'package:center_for_biblical_studies/supabase/supabase_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';
@@ -656,6 +657,34 @@ class SupabaseService {
     return submission;
   }
 
+  /// Stores a student's answer file in Cloudflare R2 and returns its link.
+  Future<String> _uploadAnswer(
+    String folder,
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+  }) async {
+    final response = await _client.functions.invoke(
+      'r2-files',
+      body: {
+        'action': 'upload',
+        'bucket': 'assignment-submissions',
+        'folder': folder,
+        'extension': extension,
+        'size': bytes.length,
+        'contentType': contentType,
+      },
+    );
+    final data = Map<String, dynamic>.from(response.data as Map);
+    await Dio().put<void>(
+      data['uploadUrl'] as String,
+      // The size is part of the signed link; Dio and browsers send it.
+      data: bytes,
+      options: Options(headers: {'content-type': contentType}),
+    );
+    return '${SupabaseConfig.url}/functions/v1/r2-files/assignment-submissions/${data['path']}';
+  }
+
   Future<void> submitAssignment({
     required String assignmentId,
     required List<Map<String, dynamic>> questions,
@@ -716,9 +745,6 @@ class SupabaseService {
         if (file != null) {
           // Bytes rather than a path: a browser has no file paths.
           final ext = file.name.split('.').last.toLowerCase();
-          final fileName =
-              '${DateTime.now().microsecondsSinceEpoch}.$ext';
-          final storagePath = '$submissionId/$qid/$fileName';
           final contentType = type == 'open_doc'
               ? (ext == 'docx'
                   ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -729,15 +755,12 @@ class SupabaseService {
                           : 'application/msword')
               : 'application/pdf';
 
-          await _client.storage.from('assignment-submissions').uploadBinary(
-                storagePath,
-                file.bytes!,
-                fileOptions: FileOptions(contentType: contentType),
-              );
-
-          publicUrl = _client.storage
-              .from('assignment-submissions')
-              .getPublicUrl(storagePath);
+          publicUrl = await _uploadAnswer(
+            '$submissionId/$qid',
+            file.bytes!,
+            extension: ext,
+            contentType: contentType,
+          );
         }
 
         answers.add({

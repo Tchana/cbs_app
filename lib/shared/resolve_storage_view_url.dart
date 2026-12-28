@@ -16,6 +16,13 @@ Future<String> resolveStorageViewUrl(String url) async {
   if (accessKind == 'sign') return trimmed;
 
   try {
+    if (accessKind == 'r2') {
+      final response = await Supabase.instance.client.functions.invoke(
+        'r2-files',
+        body: {'action': 'read', 'bucket': bucket, 'path': objectPath},
+      );
+      return (response.data as Map?)?['url'] as String? ?? trimmed;
+    }
     return await Supabase.instance.client.storage
         .from(bucket)
         .createSignedUrl(objectPath, 3600);
@@ -24,9 +31,52 @@ Future<String> resolveStorageViewUrl(String url) async {
   }
 }
 
+/// A link that saves the file under [fileName] instead of showing it.
+/// [signed] is the viewing link already obtained for [url].
+Future<String> resolveStorageDownloadUrl(
+  String url, {
+  required String signed,
+  required String fileName,
+}) async {
+  final uri = Uri.tryParse(url.trim());
+  final parsed =
+      uri == null ? null : parseSupabaseStorageObjectLocation(uri);
+
+  // Cloudflare rejects a signed link that was changed, so the server has to
+  // sign the download itself.
+  if (parsed != null && parsed.$3 == 'r2') {
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'r2-files',
+        body: {
+          'action': 'read',
+          'bucket': parsed.$1,
+          'path': parsed.$2,
+          'download': fileName,
+        },
+      );
+      return (response.data as Map?)?['url'] as String? ?? signed;
+    } catch (_) {
+      return signed;
+    }
+  }
+
+  // Supabase storage serves the file as a download when asked to.
+  final target = Uri.parse(signed);
+  return target.replace(queryParameters: {
+    ...target.queryParameters,
+    'download': fileName,
+  }).toString();
+}
+
 /// Returns `(bucket, objectPath, accessKind)` or null if not a storage object URL.
 (String, String, String)? parseSupabaseStorageObjectLocation(Uri uri) {
   final segments = uri.pathSegments;
+  // Large files kept in Cloudflare R2: /functions/v1/r2-files/<bucket>/<path>
+  final r2 = segments.indexOf('r2-files');
+  if (r2 >= 0 && r2 + 2 < segments.length) {
+    return (segments[r2 + 1], segments.sublist(r2 + 2).join('/'), 'r2');
+  }
   final objectIdx = segments.indexOf('object');
   if (objectIdx < 0 || objectIdx + 2 >= segments.length) return null;
 

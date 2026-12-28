@@ -163,13 +163,21 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
         webOnlyWindowName: '_blank',
       );
 
-  /// Storage serves the file as a download when asked to.
-  String _downloadUrl(String signed) {
-    final uri = Uri.parse(signed);
-    return uri.replace(queryParameters: {
-      ...uri.queryParameters,
-      'download': fileNameFromUrl(widget.url),
-    }).toString();
+  /// Saved under the title: stored names are random.
+  Future<void> _saveFile(String signed) async {
+    final stored = fileNameFromUrl(widget.url);
+    final title = (widget.title ?? '').trim();
+    final extension = extensionFromFileName(stored);
+    final name = title.isEmpty || extension.isEmpty
+        ? stored
+        : title.toLowerCase().endsWith('.$extension')
+            ? title
+            : '$title.$extension';
+    await _launch(await resolveStorageDownloadUrl(
+      widget.url,
+      signed: signed,
+      fileName: name,
+    ));
   }
 
   static String _css(Color color) =>
@@ -346,7 +354,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
                   t,
                   Icons.download_rounded,
                   l10n.translate('viewer_download'),
-                  () => _launch(_downloadUrl(signed)),
+                  () => _saveFile(signed),
                 ),
                 if (wide)
                   _button(
@@ -534,7 +542,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
       l10n.translate('viewer_no_preview'),
       l10n.translate('viewer_download'),
       Icons.download_rounded,
-      () => _launch(_downloadUrl(signed)),
+      () => _saveFile(signed),
     );
   }
 
