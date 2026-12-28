@@ -18,18 +18,19 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Center for Biblical Studies">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="cbs">
+  <meta name="apple-mobile-web-app-title" content="CBS">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>cbs</title>
+  <title>Center for Biblical Studies</title>
   <link rel="manifest" href="manifest.json">
 
   <!-- Required by supabase_flutter (transitive passkeys_web) on Flutter web -->
@@ -41,8 +42,21 @@
   </script>
   <!-- This script adds the flutter initialization JS code -->
   <script src="flutter.js" defer></script>
+  <style>
+    body { margin: 0; background: #4A2C0A; }
+    #cbs-loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #cbs-loading img { width: min(60vw, 260px); animation: cbs-pulse 1.6s ease-in-out infinite; }
+    @keyframes cbs-pulse { 50% { opacity: 0.55; } }
+  </style>
 </head>
 <body>
+  <div id="cbs-loading"><img src="icons/Icon-512.png" alt="Center for Biblical Studies"></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('cbs-loading');
+      if (loading) loading.remove();
+    });
+  </script>
   <script src='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs' type='module'></script>
   <script type='module'>
   var { pdfjsLib } = globalThis;

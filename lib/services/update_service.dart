@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
 import 'package:center_for_biblical_studies/models/app_update_info.dart';
+import 'package:center_for_biblical_studies/services/release_source.dart';
 import 'package:center_for_biblical_studies/services/update_installer.dart';
-import 'package:center_for_biblical_studies/supabase/supabase_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Checks Supabase-hosted release manifest for newer builds.
+/// Checks the latest GitHub release for newer builds.
 class UpdateService {
   UpdateService._();
 
@@ -42,7 +42,7 @@ class UpdateService {
 
       final response = await http
           .get(
-            Uri.parse(SupabaseConfig.updateManifestUrl),
+            Uri.parse(ReleaseSource.updateManifestUrl),
             headers: const {'Accept': 'application/json'},
           )
           .timeout(const Duration(seconds: 15));
@@ -198,6 +198,6 @@ extension AppUpdateInfoX on AppUpdateInfo {
     if (asset.startsWith('http://') || asset.startsWith('https://')) {
       return asset;
     }
-    return SupabaseConfig.releaseAssetUrl(asset);
+    return ReleaseSource.assetUrl(asset);
   }
 }

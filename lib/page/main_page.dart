@@ -1,4 +1,5 @@
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
+import 'package:center_for_biblical_studies/features/authentication/change_password_page.dart';
 import 'package:center_for_biblical_studies/features/courses/courses_page.dart';
 import 'package:center_for_biblical_studies/features/dashboard/dashboard_page.dart';
 import 'package:center_for_biblical_studies/features/forum/forum_pages.dart';
@@ -9,6 +10,7 @@ import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/services/chat_notification_service.dart';
+import 'package:center_for_biblical_studies/services/password_reset_service.dart';
 import 'package:center_for_biblical_studies/utils/app_colors.dart';
 import 'package:center_for_biblical_studies/widgets/update_dialog.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +35,7 @@ class _MainPageState extends State<MainPage> {
   int currentStep = 0;
   Worker? _requestedTabWorker;
   bool _didCheckUpdates = false;
+  late bool _mustChangePassword = PasswordResetService().mustChangePassword;
 
   @override
   void initState() {
@@ -71,6 +74,11 @@ class _MainPageState extends State<MainPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_mustChangePassword) {
+      return ChangePasswordPage(
+        onDone: () => setState(() => _mustChangePassword = false),
+      );
+    }
     final l10n =
         AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
     final isDark = Theme.of(context).brightness == Brightness.dark;

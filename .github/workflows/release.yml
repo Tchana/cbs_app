@@ -48,7 +48,7 @@ jobs:
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=cbs\nstoreFile=cbs-release.jks\n' \
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > android/key.properties
 
-      # arm64-only keeps the OTA APK under Supabase Free's 50MB global upload limit.
+      # arm64-only keeps the APK people download small.
       - run: flutter build apk --release --target-platform android-arm64
 
       - name: Rename APK
@@ -127,6 +127,7 @@ jobs:
           NOTES="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" 2>/dev/null || true)"
           NOTES="${NOTES:-Release $VERSION}"
           NOTES_ESC="$(printf '%s' "$NOTES" | jq -Rs .)"
+          FILES="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
           cat > dist/version.json <<EOF
           {
             "version": "$VERSION",
@@ -135,9 +136,8 @@ jobs:
             "min_version": "1.0.0",
             "release_notes": $NOTES_ESC,
             "assets": {
-              "android": "android.apk",
-              "windows": "windows-setup.exe",
-              "web": "web.zip"
+              "android": "$FILES/cbs_app-$VERSION-android.apk",
+              "windows": "$FILES/cbs_setup_$VERSION.exe"
             }
           }
           EOF
@@ -153,18 +153,3 @@ jobs:
             dist/*
           draft: false
           prerelease: false
-
-      - name: Verify Supabase upload secret
-        run: |
-          if [ -z "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" ]; then
-            echo "::error::Missing GitHub secret SUPABASE_SERVICE_ROLE_KEY"
-            exit 1
-          fi
-
-      - name: Publish OTA artifacts to Supabase Storage
-        env:
-          SUPABASE_URL: https://owbbtxdqazdjijxetwmn.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          chmod +x scripts/upload_release_to_supabase.sh
-          ./scripts/upload_release_to_supabase.sh dist "${{ steps.meta.outputs.version }}"

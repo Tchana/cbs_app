@@ -120,83 +120,6 @@ class SupabaseService {
     return raw;
   }
 
-  Future<Map<String, dynamic>> signUp({
-    required String email,
-    required String password,
-    String? name,
-  }) async {
-    try {
-      final response = await _client.auth.signUp(
-        email: email.trim(),
-        password: password,
-        // Ensure mobile-created accounts are app-eligible.
-        // The DB trigger `handle_new_user()` defaults `profiles.role` to 'teacher'
-        // when no `role` meta is provided, which would block mobile login.
-        data: {
-          if (name != null && name.trim().isNotEmpty) ...{
-            'name': name.trim(),
-            'first_name': name.trim(),
-          },
-          'role': 'student',
-        },
-      );
-      final session = response.session;
-      final user = response.user;
-      if (user == null) {
-        return {
-          'error': true,
-          'message': 'Registration failed. Please try again.',
-          'status': 400,
-        };
-      }
-      if (session != null) {
-        return {'success': true};
-      }
-      return {
-        'success': true,
-        'requiresEmailConfirmation': true,
-      };
-    } on AuthException catch (e) {
-      final message = e.message.isEmpty
-          ? 'Registration failed. Please try again.'
-          : e.message;
-      return {
-        'error': true,
-        'message': message,
-        'status': 400,
-      };
-    } on SocketException catch (_) {
-      return {
-        'error': true,
-        'message': 'No internet connection. Check your network and try again.',
-        'status': 0,
-      };
-    } on TimeoutException catch (_) {
-      return {
-        'error': true,
-        'message': 'Connection timed out. Please try again.',
-        'status': 0,
-      };
-    } catch (e) {
-      final msg = e.toString();
-      if (msg.contains('SocketException') ||
-          msg.contains('Failed host lookup') ||
-          msg.contains('Connection')) {
-        return {
-          'error': true,
-          'message': 'Cannot reach server. Check your internet and try again.',
-          'status': 0,
-        };
-      }
-      return {
-        'error': true,
-        'message':
-            msg.length > 120 ? 'Registration failed. Please try again.' : msg,
-        'status': 400,
-      };
-    }
-  }
-
   // ---------------------------------------------------------------------------
   // Courses
   // ---------------------------------------------------------------------------
@@ -970,22 +893,33 @@ class SupabaseService {
   // Rooms (forum groups)
   // ---------------------------------------------------------------------------
 
-  /// Finds the forum room linked to a course (matched by course title).
+  /// The database creates this room together with the course.
   Future<GroupData?> fetchGroupForCourse({
+    required String? courseId,
     required String courseTitle,
   }) async {
-    final title = courseTitle.trim();
-    if (title.isEmpty) return null;
-
     try {
-      final res = await _client
+      Map<String, dynamic>? res;
+      try {
+        if (courseId != null) {
+          res = await _client
+              .from('rooms')
+              .select()
+              .eq('is_deleted', false)
+              .eq('course_id', courseId)
+              .maybeSingle();
+        }
+      } on PostgrestException catch (_) {
+        // A database without migration 016 has no course_id column yet.
+      }
+      res ??= await _client
           .from('rooms')
           .select()
           .eq('is_deleted', false)
-          .eq('name', title)
+          .eq('name', courseTitle.trim())
           .maybeSingle();
 
-      if (res is! Map<String, dynamic>) return null;
+      if (res == null) return null;
 
       final id = res['id']?.toString();
       int count = 0;
@@ -1046,67 +980,6 @@ class SupabaseService {
           participantsCount ?? row['participants_count'] as int?,
       online_count: row['online_count'] as int? ?? 0,
       can_delete: true,
-    );
-  }
-
-  Future<Map<String, dynamic>> createGroup({
-    required String name,
-    required String description,
-    bool isPrivate = false,
-  }) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) {
-      return {'error': true, 'message': 'Not authenticated', 'status': 401};
-    }
-    try {
-      final res = await _client
-          .from('rooms')
-          .insert({
-            'name': name,
-            'description': description,
-            'is_private': isPrivate,
-            'created_by': userId,
-          })
-          .select()
-          .single();
-
-      final group =
-          _groupFromRow(Map<String, dynamic>.from(res as Map));
-      final roomId = group.uuid;
-      if (roomId != null) {
-        await ensureRoomMembership(roomId);
-      }
-
-      return {'success': true, 'data': group};
-    } on PostgrestException catch (e) {
-      return {
-        'error': true,
-        'message': e.message,
-        'status': e.code != null ? int.tryParse(e.code!) : 400
-      };
-    }
-  }
-
-  /// Creates a forum room named after the course (matched by [fetchGroupForCourse]).
-  Future<Map<String, dynamic>> createCourseDiscussionRoom({
-    required String courseTitle,
-  }) async {
-    final title = courseTitle.trim();
-    if (title.isEmpty) {
-      return {'error': true, 'message': 'Missing course title', 'status': 400};
-    }
-
-    final existing = await fetchGroupForCourse(courseTitle: title);
-    if (existing != null) {
-      final roomId = existing.uuid;
-      if (roomId != null) await ensureRoomMembership(roomId);
-      return {'success': true, 'data': existing, 'alreadyExists': true};
-    }
-
-    return createGroup(
-      name: title,
-      description: 'Course discussion · $title',
-      isPrivate: false,
     );
   }
 

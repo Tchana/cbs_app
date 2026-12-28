@@ -1,5 +1,5 @@
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
-import 'package:center_for_biblical_studies/features/authentication/auth_choice_page.dart';
+import 'package:center_for_biblical_studies/features/authentication/login_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/models/app_update_info.dart';
 import 'package:center_for_biblical_studies/page/main_page.dart';
@@ -51,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => hasSeenOnboarding
-              ? const AuthChoicePage()
+              ? const LoginPage()
               : const OnboardingScreen(),
         ),
       );
@@ -119,7 +119,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const AuthChoicePage()),
+      MaterialPageRoute(builder: (_) => const LoginPage()),
     );
   }
 

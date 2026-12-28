@@ -87,13 +87,17 @@ jobs:
 
       - name: Attach to GitHub Release (manual version tag)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.version != '' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: CBS ${{ steps.version.outputs.version }} (Windows)
-          files: build/installer/cbs_setup_*.exe
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $tag = "v$env:VERSION"
+          $installer = (Get-Item "build\installer\cbs_setup_*.exe").FullName
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $installer --clobber
+          } else {
+            # Not marked "latest": the app looks for version.json in the latest release.
+            gh release create $tag $installer --title "CBS $env:VERSION (Windows)" --generate-notes --latest=false --target $env:GITHUB_SHA
+          }

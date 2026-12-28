@@ -1,6 +1,6 @@
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
-import 'package:center_for_biblical_studies/features/authentication/auth_choice_page.dart';
+import 'package:center_for_biblical_studies/features/authentication/login_page.dart';
 import 'package:center_for_biblical_studies/features/dashboard/dashboard_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
@@ -36,15 +36,13 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('Auth choice exposes both sign in and sign up actions',
-      (tester) async {
-    await tester.pumpWidget(_appHarness(const AuthChoicePage()));
+  testWidgets('Sign-in is the only entry: no sign-up action', (tester) async {
+    await tester.pumpWidget(_appHarness(const LoginPage()));
     await tester.pumpAndSettle();
 
-    final filledButtons = find.byType(FilledButton);
-    final outlinedButtons = find.byType(OutlinedButton);
-    expect(filledButtons, findsOneWidget);
-    expect(outlinedButtons, findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.textContaining('school office'), findsOneWidget);
   });
 
   testWidgets('Dashboard course opens course details flow', (tester) async {

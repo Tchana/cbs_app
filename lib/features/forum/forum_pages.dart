@@ -113,26 +113,6 @@ class _ForumPageState extends State<ForumPage> {
     }
   }
 
-  Future<void> _showCreateGroupDialog() async {
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final messenger = ScaffoldMessenger.of(context);
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const _CreateRoomPage()),
-    );
-    if (created == true) {
-      if (!mounted) return;
-      await fetchGroups();
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.groupCreatedSuccess),
-          backgroundColor: CbsColors.successColor,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n =
@@ -150,15 +130,6 @@ class _ForumPageState extends State<ForumPage> {
             ? _buildDesktopForum(context, l10n, isDark)
             : _buildMobileForum(context, l10n, isDark),
       ),
-      floatingActionButton: isDesktop
-          ? null
-          : FloatingActionButton(
-              onPressed: _showCreateGroupDialog,
-              elevation: 3,
-              backgroundColor: CbsColors.brandGold,
-              foregroundColor: CbsColors.brownNight,
-              child: const Icon(Icons.add_rounded, size: 26),
-            ),
     );
   }
 
@@ -224,7 +195,6 @@ class _ForumPageState extends State<ForumPage> {
                 child: _ForumEmptyState(
                   l10n: l10n,
                   isDark: isDark,
-                  onCreate: _showCreateGroupDialog,
                 ),
               );
             }
@@ -275,7 +245,6 @@ class _ForumPageState extends State<ForumPage> {
                     l10n: l10n,
                     isDark: isDark,
                     onRefresh: fetchGroups,
-                    onCreate: _showCreateGroupDialog,
                   ),
                   if (errorMessage != null)
                     Padding(
@@ -295,7 +264,6 @@ class _ForumPageState extends State<ForumPage> {
                             ? _DesktopForumEmptyRooms(
                                 l10n: l10n,
                                 isDark: isDark,
-                                onCreate: _showCreateGroupDialog,
                               )
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(
@@ -367,13 +335,11 @@ class _DesktopForumRoomsHeader extends StatelessWidget {
     required this.l10n,
     required this.isDark,
     required this.onRefresh,
-    required this.onCreate,
   });
 
   final AppLocalizations l10n;
   final bool isDark;
   final VoidCallback onRefresh;
-  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -398,14 +364,6 @@ class _DesktopForumRoomsHeader extends StatelessWidget {
                     ? CbsColors.darkTextPrimary
                     : CbsColors.primaryBrown,
               ),
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.createGroup,
-            onPressed: onCreate,
-            icon: Icon(
-              Icons.add_rounded,
-              color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
             ),
           ),
           IconButton(
@@ -611,12 +569,10 @@ class _DesktopForumEmptyRooms extends StatelessWidget {
   const _DesktopForumEmptyRooms({
     required this.l10n,
     required this.isDark,
-    required this.onCreate,
   });
 
   final AppLocalizations l10n;
   final bool isDark;
-  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -633,28 +589,6 @@ class _DesktopForumEmptyRooms extends StatelessWidget {
               color: isDark
                   ? CbsColors.darkTextPrimary
                   : CbsColors.primaryBrown,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.createFirst,
-            textAlign: TextAlign.center,
-            style: verySmallStyle12.copyWith(
-              color: isDark
-                  ? CbsColors.darkTextSecondary
-                  : CbsColors.hintColor,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: onCreate,
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(l10n.createGroup),
-            style: FilledButton.styleFrom(
-              backgroundColor:
-                  isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-              foregroundColor:
-                  isDark ? CbsColors.brownNight : CbsColors.white,
             ),
           ),
         ],
@@ -721,7 +655,7 @@ class _ForumHeroBanner extends StatelessWidget {
                 ),
                 gapH4,
                 Text(
-                  l10n.createFirst,
+                  l10n.forumHint,
                   style: smallStyle18.copyWith(
                     fontSize: 13,
                     height: 1.3,
@@ -776,12 +710,10 @@ class _ForumEmptyState extends StatelessWidget {
   const _ForumEmptyState({
     required this.l10n,
     required this.isDark,
-    required this.onCreate,
   });
 
   final AppLocalizations l10n;
   final bool isDark;
-  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -816,30 +748,6 @@ class _ForumEmptyState extends StatelessWidget {
               color: isDark
                   ? CbsColors.darkTextPrimary
                   : CbsColors.primaryBrown,
-            ),
-          ),
-          gapH8,
-          Text(
-            l10n.createFirst,
-            textAlign: TextAlign.center,
-            style: smallStyle18.copyWith(
-              fontSize: 14,
-              color: isDark
-                  ? CbsColors.darkTextSecondary
-                  : CbsColors.hintColor,
-            ),
-          ),
-          gapH24,
-          FilledButton.icon(
-            onPressed: onCreate,
-            icon: const Icon(Icons.add_rounded, size: 20),
-            label: Text(l10n.createGroup),
-            style: FilledButton.styleFrom(
-              backgroundColor:
-                  isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-              foregroundColor:
-                  isDark ? CbsColors.brownNight : CbsColors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             ),
           ),
         ],
@@ -1113,264 +1021,6 @@ class _GroupCardState extends State<_GroupCard> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CreateRoomPage extends StatefulWidget {
-  const _CreateRoomPage();
-
-  @override
-  State<_CreateRoomPage> createState() => _CreateRoomPageState();
-}
-
-class _CreateRoomPageState extends State<_CreateRoomPage> {
-  final SupabaseService _apiService = SupabaseService();
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _descriptionController = TextEditingController();
-  bool _isPrivate = false;
-  bool _isSubmitting = false;
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
-    super.dispose();
-  }
-
-  InputDecoration _fieldDecoration({
-    required String label,
-    required IconData icon,
-    required bool isDark,
-    int maxLines = 1,
-  }) {
-    final fill = isDark ? CbsColors.darkElevated : CbsColors.white;
-    final borderColor =
-        isDark ? CbsColors.darkBorder : CbsColors.creamDark;
-    final labelColor =
-        isDark ? CbsColors.brandGold : CbsColors.caramel;
-
-    return InputDecoration(
-      labelText: label,
-      labelStyle: smallStyle18.copyWith(color: labelColor),
-      prefixIcon: Icon(
-        icon,
-        color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-      ),
-      filled: true,
-      fillColor: fill,
-      alignLabelWithHint: maxLines > 1,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-          width: 1.5,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _submit() async {
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final name = _nameController.text.trim();
-    final description = _descriptionController.text.trim();
-
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.groupNameRequired)),
-      );
-      return;
-    }
-
-    setState(() => _isSubmitting = true);
-    try {
-      final result = await _apiService.createGroup(
-        name: name,
-        description: description,
-        isPrivate: _isPrivate,
-      );
-      if (!mounted) return;
-      if (result['success'] == true) {
-        Navigator.of(context).pop(true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.groupCreateError),
-            backgroundColor: CbsColors.errorColor,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.unknownError),
-          backgroundColor: CbsColors.errorColor,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      backgroundColor: isDark ? CbsColors.darkBg : CbsColors.brandIvory,
-      appBar: AppBar(
-        title: Text(
-          l10n.createGroup,
-          style: smallStyle18.copyWith(fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? CbsColors.darkSurface : CbsColors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark
-                      ? CbsColors.goldDeep.withValues(alpha: 0.4)
-                      : CbsColors.creamDark,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.groups_rounded,
-                    color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-                  ),
-                  gapW12,
-                  Expanded(
-                    child: Text(
-                      l10n.createFirst,
-                      style: smallStyle18.copyWith(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: isDark
-                            ? CbsColors.darkTextSecondary
-                            : CbsColors.caramel,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            gapH20,
-            TextField(
-              controller: _nameController,
-              style: smallStyle18.copyWith(
-                color: isDark
-                    ? CbsColors.darkTextPrimary
-                    : CbsColors.primaryDark[800],
-              ),
-              decoration: _fieldDecoration(
-                label: l10n.groupName,
-                icon: Icons.title_rounded,
-                isDark: isDark,
-              ),
-            ),
-            gapH16,
-            TextField(
-              controller: _descriptionController,
-              maxLines: 4,
-              style: smallStyle18.copyWith(
-                color: isDark
-                    ? CbsColors.darkTextPrimary
-                    : CbsColors.primaryDark[800],
-              ),
-              decoration: _fieldDecoration(
-                label: l10n.description,
-                icon: Icons.description_outlined,
-                isDark: isDark,
-                maxLines: 4,
-              ),
-            ),
-            gapH16,
-            Material(
-              color: isDark ? CbsColors.darkSurface : CbsColors.white,
-              borderRadius: BorderRadius.circular(14),
-              child: SwitchListTile(
-                value: _isPrivate,
-                onChanged: (v) => setState(() => _isPrivate = v),
-                activeThumbColor:
-                    isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-                title: Text(
-                  l10n.privateGroup,
-                  style: smallStyle18.copyWith(
-                    fontSize: 14,
-                    color: isDark
-                        ? CbsColors.darkTextPrimary
-                        : CbsColors.primaryBrown,
-                  ),
-                ),
-                subtitle: Text(
-                  l10n.privateGroupHint,
-                  style: verySmallStyle12.copyWith(
-                    color: isDark
-                        ? CbsColors.darkTextSecondary
-                        : CbsColors.hintColor,
-                  ),
-                ),
-                secondary: Icon(
-                  Icons.lock_outline_rounded,
-                  color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                    color: isDark
-                        ? CbsColors.darkBorder
-                        : CbsColors.creamDark,
-                  ),
-                ),
-              ),
-            ),
-            gapH24,
-            FilledButton.icon(
-              onPressed: _isSubmitting ? null : _submit,
-              icon: _isSubmitting
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: isDark
-                            ? CbsColors.brownNight
-                            : CbsColors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check_rounded),
-              label: Text(_isSubmitting ? l10n.loading : l10n.create),
-              style: FilledButton.styleFrom(
-                backgroundColor:
-                    isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-                foregroundColor:
-                    isDark ? CbsColors.brownNight : CbsColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

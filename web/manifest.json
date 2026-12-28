@@ -1,11 +1,11 @@
 {
-    "name": "cbs",
-    "short_name": "cbs",
+    "name": "Center for Biblical Studies",
+    "short_name": "CBS",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#4A2C0A",
     "theme_color": "#4A2C0A",
-    "description": "A new Flutter project.",
+    "description": "Center for Biblical Studies",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -13,6 +13,7 @@ import 'package:center_for_biblical_studies/utils/text_styles.dart';
 import 'package:center_for_biblical_studies/widgets/update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Settings extends StatefulWidget {
   const Settings({super.key});
@@ -78,6 +79,7 @@ class _SettingsState extends State<Settings> {
 
   Future<void> _handleLanguageChange(String languageCode) async {
     await SettingsService.setLanguage(languageCode);
+    _rememberEmailLanguage(languageCode);
     if (mounted) {
       setState(() {
         _currentLanguage = languageCode;
@@ -88,6 +90,17 @@ class _SettingsState extends State<Settings> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.saved)),
       );
+    }
+  }
+
+  /// Saved on the account so that emails arrive in the same language.
+  Future<void> _rememberEmailLanguage(String languageCode) async {
+    try {
+      await Supabase.instance.client.auth.updateUser(
+        UserAttributes(data: {'language': languageCode}),
+      );
+    } catch (_) {
+      // Offline or signed out: the language chosen at account creation stays.
     }
   }
 

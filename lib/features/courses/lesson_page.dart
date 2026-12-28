@@ -95,7 +95,10 @@ class _LessonPageState extends State<LessonPage>
     _forumCourseTitle = title;
     setState(() => _forumLoading = true);
     try {
-      final group = await _apiService.fetchGroupForCourse(courseTitle: title);
+      final group = await _apiService.fetchGroupForCourse(
+        courseId: _courseData?.id,
+        courseTitle: title,
+      );
       if (group?.uuid != null) {
         await _apiService.ensureRoomMembership(group!.uuid!);
         await ChatNotificationService.instance.refreshMemberships();
@@ -108,32 +111,6 @@ class _LessonPageState extends State<LessonPage>
       if (mounted && _forumCourseTitle == title) {
         setState(() => _forumLoading = false);
       }
-    }
-  }
-
-  Future<GroupData?> _createCourseDiscussion() async {
-    final title = (_courseData?.title ?? '').trim();
-    if (title.isEmpty) return null;
-    setState(() => _forumLoading = true);
-    try {
-      final result =
-          await _apiService.createCourseDiscussionRoom(courseTitle: title);
-      if (result['success'] == true && result['data'] is GroupData) {
-        final group = result['data'] as GroupData;
-        await ChatNotificationService.instance.refreshMemberships();
-        if (mounted) {
-          setState(() {
-            _forumGroup = group;
-            _forumCourseTitle = title;
-          });
-        }
-        return group;
-      }
-      return null;
-    } catch (_) {
-      return null;
-    } finally {
-      if (mounted) setState(() => _forumLoading = false);
     }
   }
 
@@ -375,15 +352,9 @@ class _LessonPageState extends State<LessonPage>
             _DiscussionsTab(
               group: _forumGroup,
               loading: _forumLoading,
-              courseTitle: (_courseData?.title ?? '').trim(),
               l10n: l10n,
               isDark: isDark,
               bodyColor: bodyColor,
-              onCreateRoom: _createCourseDiscussion,
-              onRoomReady: (group) {
-                if (!mounted) return;
-                setState(() => _forumGroup = group);
-              },
             ),
           ],
         ),
@@ -641,22 +612,16 @@ class _DiscussionsTab extends StatelessWidget {
   const _DiscussionsTab({
     required this.group,
     required this.loading,
-    required this.courseTitle,
     required this.l10n,
     required this.isDark,
     required this.bodyColor,
-    required this.onCreateRoom,
-    required this.onRoomReady,
   });
 
   final GroupData? group;
   final bool loading;
-  final String courseTitle;
   final AppLocalizations l10n;
   final bool isDark;
   final Color? bodyColor;
-  final Future<GroupData?> Function() onCreateRoom;
-  final void Function(GroupData group) onRoomReady;
 
   @override
   Widget build(BuildContext context) {
@@ -670,13 +635,15 @@ class _DiscussionsTab extends StatelessWidget {
             ),
           );
         } else if (group == null) {
-          body = _CreateCourseDiscussionPanel(
-            l10n: l10n,
-            isDark: isDark,
-            bodyColor: bodyColor,
-            courseTitle: courseTitle,
-            onCreateRoom: onCreateRoom,
-            onRoomReady: onRoomReady,
+          body = Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                l10n.courseDiscussionUnavailable,
+                textAlign: TextAlign.center,
+                style: verySmallStyle14.copyWith(color: bodyColor),
+              ),
+            ),
           );
         } else {
           body = GroupChatPage(group: group!, embedded: true);
@@ -696,116 +663,6 @@ class _DiscussionsTab extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _CreateCourseDiscussionPanel extends StatefulWidget {
-  const _CreateCourseDiscussionPanel({
-    required this.l10n,
-    required this.isDark,
-    required this.bodyColor,
-    required this.courseTitle,
-    required this.onCreateRoom,
-    required this.onRoomReady,
-  });
-
-  final AppLocalizations l10n;
-  final bool isDark;
-  final Color? bodyColor;
-  final String courseTitle;
-  final Future<GroupData?> Function() onCreateRoom;
-  final void Function(GroupData group) onRoomReady;
-
-  @override
-  State<_CreateCourseDiscussionPanel> createState() =>
-      _CreateCourseDiscussionPanelState();
-}
-
-class _CreateCourseDiscussionPanelState
-    extends State<_CreateCourseDiscussionPanel> {
-  bool _creating = false;
-
-  Future<void> _create() async {
-    if (_creating) return;
-    setState(() => _creating = true);
-    try {
-      final group = await widget.onCreateRoom();
-      if (!mounted) return;
-      if (group != null) {
-        widget.onRoomReady(group);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(widget.l10n.courseDiscussionCreated)),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(widget.l10n.groupCreateError),
-            backgroundColor: CbsColors.errorColor,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _creating = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent =
-        widget.isDark ? CbsColors.brandGold : CbsColors.primaryBrown;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.forum_outlined,
-              size: 48,
-              color: accent.withValues(alpha: 0.85),
-            ),
-            gapH12,
-            Text(
-              widget.l10n.courseDiscussionUnavailable,
-              textAlign: TextAlign.center,
-              style: verySmallStyle14.copyWith(color: widget.bodyColor),
-            ),
-            gapH8,
-            Text(
-              widget.l10n.createCourseDiscussionHint,
-              textAlign: TextAlign.center,
-              style: verySmallStyle12.copyWith(
-                color: widget.bodyColor?.withValues(alpha: 0.9),
-                height: 1.35,
-              ),
-            ),
-            gapH20,
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: widget.courseTitle.isEmpty || _creating
-                    ? null
-                    : _create,
-                icon: _creating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add_comment_rounded),
-                label: Text(widget.l10n.createCourseDiscussion),
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor:
-                      widget.isDark ? CbsColors.brownNight : Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

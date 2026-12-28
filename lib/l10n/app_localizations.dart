@@ -42,21 +42,48 @@ class AppLocalizations {
       'select_theme': 'Select Theme',
       // Auth
       'login': 'Login',
-      'register': 'Register',
       'enrolled': 'Enrolled',
-      'create_your_account': 'Create your account',
       'sign_in_to_your_account': 'Sign in to your Account',
       'sign_in_to_your_n_account': 'Sign in to your\nAccount',
-      'do_not_have_account': "Don't have an account?",
-      'i_have_account': 'I already have an account',
-      'forgot_password': 'Forgot Password?',
-      'or_login_with': 'or Login with',
-      'google': 'Google',
-      'facebook': 'Facebook',
+      'account_help':
+          "Your account is created by the school office.",
+      'reset_forgot':
+          "Forgot password?",
+      'change_title': 'Choose your password',
+      'change_intro': 'Replace the password you received by email before you continue.',
+      'change_save': 'Save and continue',
+      'change_sign_out': 'Sign out',
+      'reset_title':
+          "New password",
+      'reset_intro':
+          "Enter your email address. We will send you a 6-digit code.",
+      'reset_send_code':
+          "Send code",
+      'reset_code_sent':
+          "If this address has an account, a code was sent to it. Enter it and choose a new password.",
+      'reset_code':
+          "6-digit code",
+      'reset_code_length':
+          "Enter the 6 digits",
+      'reset_new_password':
+          "New password",
+      'reset_password_rule':
+          "At least 8 characters, with a capital, a small letter, a number and a symbol (@ \$ # ! % * ? & _)",
+      'reset_change':
+          "Change password",
+      'reset_new_code':
+          "Send another code",
+      'reset_back':
+          "Back to sign in",
+      'reset_done':
+          "Password changed. Sign in with the new one.",
+      'reset_wait':
+          "A code was requested a moment ago. Wait a minute and try again.",
+      'reset_wrong_code':
+          "This code is wrong or has expired.",
+      'reset_same_password':
+          "Choose a password different from the old one.",
       'logged_in': 'Logged In!',
-      'registration_complete': 'Registration Complete!',
-      'check_email_to_confirm':
-          'Please check your email to confirm your account, then sign in.',
       'name': 'Name',
       'please_enter_name': 'Please, Enter Name',
       'invalid_name': 'Invalid Name',
@@ -95,10 +122,10 @@ class AppLocalizations {
       'onboarding_3': 'Gain knowledge on different doctrinal traditions',
       // Forum
       'forum': 'Forum',
+      'forum_hint': 'Talk with your class in the room of each course',
       'forum_rooms': 'Rooms',
       'forum_select_room': 'Select a room',
       'forum_pick_room_hint': 'Pick a room to start messaging.',
-      'create_group': 'Create a group',
       'group_name': 'Group name',
       'description': 'Description',
       'private_group': 'Private group',
@@ -112,10 +139,7 @@ class AppLocalizations {
       'create': 'Create',
       'groups': 'Groups',
       'no_groups': 'No groups yet',
-      'create_first': 'Create the first group',
       'group_name_required': 'Please enter a name for the group',
-      'group_created_success': 'Group created successfully',
-      'group_create_error': 'Error creating group',
       'no_message': 'No message',
       'private': 'Private',
       'unnamed_group': 'Unnamed',
@@ -196,7 +220,6 @@ class AppLocalizations {
       'error_prefix': 'Error',
       'error_with_details': '{details}',
       'unknown_error': 'Something went wrong. Please try again.',
-      'registration_failed': 'Registration failed',
       'skip': 'Skip',
       'send': 'Send',
       'refresh': 'Refresh',
@@ -215,10 +238,6 @@ class AppLocalizations {
       'course_discussion_label': 'Discussion',
       'course_discussion_unavailable':
           'Discussion room is not available for this course yet.',
-      'create_course_discussion': 'Create discussion room',
-      'create_course_discussion_hint':
-          'Start a discussion room for this course so participants can chat together.',
-      'course_discussion_created': 'Discussion room created',
       'new_chat_message': 'New message',
       'resources_label': 'Resources',
       'no_resources_yet': 'No resources yet',
@@ -372,21 +391,48 @@ class AppLocalizations {
       'select_theme': 'Sélectionner le thème',
       // Auth
       'login': 'Connexion',
-      'register': 'S\'inscrire',
       'enrolled': 'Inscrit',
-      'create_your_account': 'Créer votre compte',
       'sign_in_to_your_account': 'Connectez-vous à votre compte',
       'sign_in_to_your_n_account': 'Connectez-vous à votre\nCompte',
-      'do_not_have_account': 'Vous n\'avez pas de compte ?',
-      'i_have_account': 'J\'ai déjà un compte',
-      'forgot_password': 'Mot de passe oublié ?',
-      'or_login_with': 'ou connexion avec',
-      'google': 'Google',
-      'facebook': 'Facebook',
+      'account_help':
+          "Votre compte est créé par l'administration.",
+      'reset_forgot':
+          "Mot de passe oublié ?",
+      'change_title': 'Choisissez votre mot de passe',
+      'change_intro': 'Remplacez le mot de passe reçu par e-mail avant de continuer.',
+      'change_save': 'Enregistrer et continuer',
+      'change_sign_out': 'Se déconnecter',
+      'reset_title':
+          "Nouveau mot de passe",
+      'reset_intro':
+          "Saisissez votre adresse e-mail. Nous vous enverrons un code à 6 chiffres.",
+      'reset_send_code':
+          "Envoyer le code",
+      'reset_code_sent':
+          "Si cette adresse a un compte, un code lui a été envoyé. Saisissez-le et choisissez un nouveau mot de passe.",
+      'reset_code':
+          "Code à 6 chiffres",
+      'reset_code_length':
+          "Saisissez les 6 chiffres",
+      'reset_new_password':
+          "Nouveau mot de passe",
+      'reset_password_rule':
+          "Au moins 8 caractères, avec une majuscule, une minuscule, un chiffre et un symbole (@ \$ # ! % * ? & _)",
+      'reset_change':
+          "Changer le mot de passe",
+      'reset_new_code':
+          "Envoyer un autre code",
+      'reset_back':
+          "Retour à la connexion",
+      'reset_done':
+          "Mot de passe changé. Connectez-vous avec le nouveau.",
+      'reset_wait':
+          "Un code vient d'être demandé. Patientez une minute puis réessayez.",
+      'reset_wrong_code':
+          "Ce code est faux ou a expiré.",
+      'reset_same_password':
+          "Choisissez un mot de passe différent de l'ancien.",
       'logged_in': 'Connecté !',
-      'registration_complete': 'Inscription terminée !',
-      'check_email_to_confirm':
-          'Veuillez vérifier votre e-mail pour confirmer votre compte, puis connectez-vous.',
       'name': 'Nom',
       'please_enter_name': 'Veuillez entrer le nom',
       'invalid_name': 'Nom invalide',
@@ -425,10 +471,10 @@ class AppLocalizations {
       'onboarding_3': 'Acquérez la connaissance sur les courants doctrinaux',
       // Forum
       'forum': 'Forum',
+      'forum_hint': 'Échangez avec votre classe dans le salon de chaque cours',
       'forum_rooms': 'Salons',
       'forum_select_room': 'Sélectionner un salon',
       'forum_pick_room_hint': 'Choisissez un salon pour commencer à discuter.',
-      'create_group': 'Créer un groupe',
       'group_name': 'Nom du groupe',
       'description': 'Description',
       'private_group': 'Groupe privé',
@@ -442,10 +488,7 @@ class AppLocalizations {
       'create': 'Créer',
       'groups': 'Groupes',
       'no_groups': 'Aucun groupe',
-      'create_first': 'Créez le premier groupe',
       'group_name_required': 'Veuillez entrer un nom pour le groupe',
-      'group_created_success': 'Groupe créé avec succès',
-      'group_create_error': 'Erreur lors de la création du groupe',
       'no_message': 'Aucun message',
       'private': 'Privé',
       'unnamed_group': 'Sans nom',
@@ -527,7 +570,6 @@ class AppLocalizations {
       'error_prefix': 'Erreur',
       'error_with_details': '{details}',
       'unknown_error': 'Une erreur est survenue. Veuillez réessayer.',
-      'registration_failed': 'Échec de l’inscription',
       'skip': 'Passer',
       'send': 'Envoyer',
       'refresh': 'Actualiser',
@@ -546,10 +588,6 @@ class AppLocalizations {
       'course_discussion_label': 'Discussion',
       'course_discussion_unavailable':
           'Le salon de discussion n\'est pas encore disponible pour ce cours.',
-      'create_course_discussion': 'Créer un salon de discussion',
-      'create_course_discussion_hint':
-          'Créez un salon pour ce cours afin que les participants puissent discuter ensemble.',
-      'course_discussion_created': 'Salon de discussion créé',
       'new_chat_message': 'Nouveau message',
       'resources_label': 'Ressources',
       'no_resources_yet': 'Aucune ressource pour le moment',
@@ -737,20 +775,11 @@ class AppLocalizations {
   String get selectTheme => translate('select_theme');
   // Auth
   String get login => translate('login');
-  String get register => translate('register');
   String get enrolled => translate('enrolled');
-  String get createYourAccount => translate('create_your_account');
   String get signInToYourAccount => translate('sign_in_to_your_account');
   String get signInToYourNAccount => translate('sign_in_to_your_n_account');
-  String get doNotHaveAccount => translate('do_not_have_account');
-  String get iHaveAccount => translate('i_have_account');
-  String get forgotPassword => translate('forgot_password');
-  String get orLoginWith => translate('or_login_with');
-  String get google => translate('google');
-  String get facebook => translate('facebook');
+  String get accountHelp => translate('account_help');
   String get loggedIn => translate('logged_in');
-  String get registrationComplete => translate('registration_complete');
-  String get checkEmailToConfirm => translate('check_email_to_confirm');
   String get name => translate('name');
   String get pleaseEnterName => translate('please_enter_name');
   String get invalidName => translate('invalid_name');
@@ -790,10 +819,10 @@ class AppLocalizations {
   String get onboarding3 => translate('onboarding_3');
   // Forum
   String get forum => translate('forum');
+  String get forumHint => translate('forum_hint');
   String get forumRooms => translate('forum_rooms');
   String get forumSelectRoom => translate('forum_select_room');
   String get forumPickRoomHint => translate('forum_pick_room_hint');
-  String get createGroup => translate('create_group');
   String get groupName => translate('group_name');
   String get description => translate('description');
   String get privateGroup => translate('private_group');
@@ -807,10 +836,7 @@ class AppLocalizations {
   String get create => translate('create');
   String get groups => translate('groups');
   String get noGroups => translate('no_groups');
-  String get createFirst => translate('create_first');
   String get groupNameRequired => translate('group_name_required');
-  String get groupCreatedSuccess => translate('group_created_success');
-  String get groupCreateError => translate('group_create_error');
   String get noMessage => translate('no_message');
   String get private => translate('private');
   String get unnamedGroup => translate('unnamed_group');
@@ -911,7 +937,6 @@ class AppLocalizations {
         {'details': '$details'},
       );
   String get unknownError => translate('unknown_error');
-  String get registrationFailed => translate('registration_failed');
   String get skip => translate('skip');
   String get send => translate('send');
   String get refresh => translate('refresh');
@@ -930,10 +955,6 @@ class AppLocalizations {
   String get courseDiscussionLabel => translate('course_discussion_label');
   String get courseDiscussionUnavailable =>
       translate('course_discussion_unavailable');
-  String get createCourseDiscussion => translate('create_course_discussion');
-  String get createCourseDiscussionHint =>
-      translate('create_course_discussion_hint');
-  String get courseDiscussionCreated => translate('course_discussion_created');
   String get newChatMessage => translate('new_chat_message');
   String get resourcesLabel => translate('resources_label');
   String get noResourcesYet => translate('no_resources_yet');

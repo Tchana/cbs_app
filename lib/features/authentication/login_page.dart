@@ -1,6 +1,7 @@
 import 'package:center_for_biblical_studies/data/authentication/login_data.dart';
+import 'package:center_for_biblical_studies/widgets/auth_header.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
-import 'package:center_for_biblical_studies/features/authentication/signup_page.dart';
+import 'package:center_for_biblical_studies/features/authentication/forgot_password_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/page/main_page.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
@@ -9,9 +10,7 @@ import 'package:center_for_biblical_studies/services/auth_service.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
 import 'package:center_for_biblical_studies/shared/text_input_field.dart';
 import 'package:center_for_biblical_studies/utils/app_colors.dart';
-import 'package:center_for_biblical_studies/utils/app_regex.dart';
 import 'package:center_for_biblical_studies/utils/app_sizes.dart';
-import 'package:center_for_biblical_studies/utils/constants/constants.dart';
 import 'package:center_for_biblical_studies/utils/snackbar_helpers.dart';
 import 'package:center_for_biblical_studies/utils/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -52,12 +51,27 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _forgotPassword() async {
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ForgotPasswordPage(initialEmail: _emailController.text.trim()),
+      ),
+    );
+    if (done != true || !mounted) return;
+    _passwordController.clear();
+    setState(() => _errorMessage = null);
+    final l10n =
+        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
+    SnackbarHelper.showSnackBar(l10n.translate('reset_done'));
+  }
+
   void _onFieldsChanged() {
     final email = _emailController.text;
     final password = _passwordController.text;
     if (email.isEmpty && password.isEmpty) return;
-    _fieldValid.value = AppRegex.emailRegex.hasMatch(email) &&
-        AppRegex.passwordRegex.hasMatch(password);
+    // The server decides whether they are right: an admin may choose any password.
+    _fieldValid.value = email.contains('@') && password.trim().isNotEmpty;
   }
 
   Future<void> _handleLogin() async {
@@ -171,86 +185,14 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     return Scaffold(
-      backgroundColor: CbsColors.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: CbsColors.primaryBrown,
-        foregroundColor: CbsColors.white,
-        elevation: 0,
-        title: Text(
-          l10n.login,
-          style: smallStyle18.copyWith(
-            color: CbsColors.white,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Header block
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
-            decoration: BoxDecoration(
-              color: CbsColors.primaryBrown,
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(28),
-                bottomRight: Radius.circular(28),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.signInToYourNAccount,
-                  style: largeStyle32Bold.copyWith(
-                    color: CbsColors.white,
-                    fontSize: 26,
-                    height: 1.2,
-                  ),
-                ),
-                gapH8,
-                Text(
-                  l10n.signInToYourAccount,
-                  style: smallStyle18.copyWith(
-                    color: CbsColors.primaryYellow,
-                    fontSize: 15,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          AuthHeader(title: l10n.signInToYourAccount),
           // Form
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
             child: _buildLoginForm(l10n, desktop: false),
-          ),
-          // Register link
-          Padding(
-            padding: const EdgeInsets.only(bottom: 32),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  l10n.doNotHaveAccount,
-                  style: smallStyle18.copyWith(
-                    color: CbsColors.primaryDark[600],
-                    fontSize: 14,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Get.to(() => const SignupPage()),
-                  child: Text(
-                    l10n.register,
-                    style: smallStyle18.copyWith(
-                      color: CbsColors.primaryBrown,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -259,7 +201,6 @@ class _LoginPageState extends State<LoginPage> {
 
   Widget _buildLoginForm(AppLocalizations l10n, {required bool desktop}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final linkColor = isDark ? CbsColors.brandGold : CbsColors.primaryBrown;
     final mutedColor = isDark
         ? CbsColors.brandGold.withValues(alpha: 0.78)
         : CbsColors.primaryDark[600];
@@ -278,7 +219,7 @@ class _LoginPageState extends State<LoginPage> {
                     textInputAction: TextInputAction.next,
                     validator: (v) {
                       if (v == null || v.isEmpty) return l10n.pleaseEnterEmail;
-                      return AppConstants.emailRegex.hasMatch(v)
+                      return v.contains('@')
                           ? null
                           : l10n.invalidEmail;
                     },
@@ -296,9 +237,7 @@ class _LoginPageState extends State<LoginPage> {
                         if (v == null || v.isEmpty) {
                           return l10n.pleaseEnterPassword;
                         }
-                        return AppConstants.passwordRegex.hasMatch(v)
-                            ? null
-                            : l10n.invalidPassword;
+                        return null;
                       },
                       fieldHeight: desktop ? 48 : null,
                       suffix: IconButton(
@@ -315,18 +254,18 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
-                  gapH12,
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
-                      onPressed: () {},
-                      child: Text(
-                        l10n.forgotPassword,
-                        style: smallStyle18.copyWith(
-                          color: linkColor,
-                          fontSize: 14,
-                        ),
-                      ),
+                      onPressed: _isLoading ? null : _forgotPassword,
+                      child: Text(l10n.translate('reset_forgot')),
+                    ),
+                  ),
+                  Text(
+                    l10n.accountHelp,
+                    style: smallStyle18.copyWith(
+                      color: mutedColor,
+                      fontSize: 14,
                     ),
                   ),
                   if (_errorMessage != null) ...[
@@ -398,92 +337,6 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
-                  if (!desktop) ...[
-                    gapH24,
-                    Row(
-                      children: [
-                        Expanded(
-                            child: Divider(color: CbsColors.primaryGrey[600])),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            l10n.orLoginWith,
-                            style: smallStyle18.copyWith(
-                              color: CbsColors.hintColor,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                            child: Divider(color: CbsColors.primaryGrey[600])),
-                      ],
-                    ),
-                    gapH20,
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {},
-                            icon:
-                                const Icon(Icons.g_mobiledata_rounded, size: 24),
-                            label: Text(l10n.google),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: CbsColors.primaryDark[800],
-                              side:
-                                  BorderSide(color: CbsColors.primaryGrey[600]!),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                        ),
-                        gapW16,
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {},
-                            icon: const Icon(Icons.facebook_rounded, size: 24),
-                            label: Text(l10n.facebook),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: CbsColors.primaryDark[800],
-                              side:
-                                  BorderSide(color: CbsColors.primaryGrey[600]!),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (desktop) ...[
-                    gapH24,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          l10n.doNotHaveAccount,
-                          style: smallStyle18.copyWith(
-                            color: mutedColor,
-                            fontSize: 14,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => Get.to(() => const SignupPage()),
-                          child: Text(
-                            l10n.register,
-                            style: smallStyle18.copyWith(
-                              color: linkColor,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                 ],
               ),
     );
