@@ -292,6 +292,12 @@ class AppLocalizations {
       'new_chat_message': 'New message',
       'resources_label': 'Resources',
       'no_resources_yet': 'No resources yet',
+      'no_access': 'No access',
+      'course_locked_title': 'You do not have access to this course',
+      'course_locked_message':
+          'You can read about it and see what it contains. Ask your teacher or the administration to open it for you.',
+      'course_locked_discussion':
+          'The discussion opens once you have access to this course.',
       'no_comments_yet': 'No comments yet',
       'comment_hint': 'Write a comment…',
       'post_comment': 'Post',
@@ -713,6 +719,12 @@ class AppLocalizations {
       'new_chat_message': 'Nouveau message',
       'resources_label': 'Ressources',
       'no_resources_yet': 'Aucune ressource pour le moment',
+      'no_access': 'Accès fermé',
+      'course_locked_title': 'Vous n’avez pas accès à ce cours',
+      'course_locked_message':
+          'Vous pouvez lire sa présentation et voir son contenu. Demandez à votre enseignant ou à l’administration de vous l’ouvrir.',
+      'course_locked_discussion':
+          'La discussion s’ouvre dès que vous avez accès à ce cours.',
       'no_comments_yet': 'Aucun commentaire pour le moment',
       'comment_hint': 'Écrire un commentaire…',
       'post_comment': 'Publier',
@@ -1102,6 +1114,10 @@ class AppLocalizations {
   String get newChatMessage => translate('new_chat_message');
   String get resourcesLabel => translate('resources_label');
   String get noResourcesYet => translate('no_resources_yet');
+  String get noAccess => translate('no_access');
+  String get courseLockedTitle => translate('course_locked_title');
+  String get courseLockedMessage => translate('course_locked_message');
+  String get courseLockedDiscussion => translate('course_locked_discussion');
   String get noCommentsYet => translate('no_comments_yet');
   String get commentHint => translate('comment_hint');
   String get postComment => translate('post_comment');

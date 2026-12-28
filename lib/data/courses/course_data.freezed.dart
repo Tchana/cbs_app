@@ -22,6 +22,9 @@ mixin _$CourseData {
   String? get learningObjectives;
   String? get courseCover;
   bool? get isEnrolled;
+
+  /// The student sees the course page but may not open anything in it.
+  bool? get locked;
   @JsonKey(name: 'overview_videos')
   List<CourseOverviewVideoData>? get overviewVideos;
   List<LessonData>? get lessons;
@@ -52,6 +55,7 @@ mixin _$CourseData {
                 other.courseCover == courseCover) &&
             (identical(other.isEnrolled, isEnrolled) ||
                 other.isEnrolled == isEnrolled) &&
+            (identical(other.locked, locked) || other.locked == locked) &&
             const DeepCollectionEquality()
                 .equals(other.overviewVideos, overviewVideos) &&
             const DeepCollectionEquality().equals(other.lessons, lessons));
@@ -68,12 +72,13 @@ mixin _$CourseData {
       learningObjectives,
       courseCover,
       isEnrolled,
+      locked,
       const DeepCollectionEquality().hash(overviewVideos),
       const DeepCollectionEquality().hash(lessons));
 
   @override
   String toString() {
-    return 'CourseData(id: $id, title: $title, teacher: $teacher, description: $description, learningObjectives: $learningObjectives, courseCover: $courseCover, isEnrolled: $isEnrolled, overviewVideos: $overviewVideos, lessons: $lessons)';
+    return 'CourseData(id: $id, title: $title, teacher: $teacher, description: $description, learningObjectives: $learningObjectives, courseCover: $courseCover, isEnrolled: $isEnrolled, locked: $locked, overviewVideos: $overviewVideos, lessons: $lessons)';
   }
 }
 
@@ -91,6 +96,7 @@ abstract mixin class $CourseDataCopyWith<$Res> {
       @JsonKey(name: 'learning_objectives') String? learningObjectives,
       String? courseCover,
       bool? isEnrolled,
+      bool? locked,
       @JsonKey(name: 'overview_videos')
       List<CourseOverviewVideoData>? overviewVideos,
       List<LessonData>? lessons});
@@ -117,6 +123,7 @@ class _$CourseDataCopyWithImpl<$Res> implements $CourseDataCopyWith<$Res> {
     Object? learningObjectives = freezed,
     Object? courseCover = freezed,
     Object? isEnrolled = freezed,
+    Object? locked = freezed,
     Object? overviewVideos = freezed,
     Object? lessons = freezed,
   }) {
@@ -148,6 +155,10 @@ class _$CourseDataCopyWithImpl<$Res> implements $CourseDataCopyWith<$Res> {
       isEnrolled: freezed == isEnrolled
           ? _self.isEnrolled
           : isEnrolled // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      locked: freezed == locked
+          ? _self.locked
+          : locked // ignore: cast_nullable_to_non_nullable
               as bool?,
       overviewVideos: freezed == overviewVideos
           ? _self.overviewVideos
@@ -276,6 +287,7 @@ extension CourseDataPatterns on CourseData {
             @JsonKey(name: 'learning_objectives') String? learningObjectives,
             String? courseCover,
             bool? isEnrolled,
+            bool? locked,
             @JsonKey(name: 'overview_videos')
             List<CourseOverviewVideoData>? overviewVideos,
             List<LessonData>? lessons)?
@@ -293,6 +305,7 @@ extension CourseDataPatterns on CourseData {
             _that.learningObjectives,
             _that.courseCover,
             _that.isEnrolled,
+            _that.locked,
             _that.overviewVideos,
             _that.lessons);
       case _:
@@ -323,6 +336,7 @@ extension CourseDataPatterns on CourseData {
             @JsonKey(name: 'learning_objectives') String? learningObjectives,
             String? courseCover,
             bool? isEnrolled,
+            bool? locked,
             @JsonKey(name: 'overview_videos')
             List<CourseOverviewVideoData>? overviewVideos,
             List<LessonData>? lessons)
@@ -339,6 +353,7 @@ extension CourseDataPatterns on CourseData {
             _that.learningObjectives,
             _that.courseCover,
             _that.isEnrolled,
+            _that.locked,
             _that.overviewVideos,
             _that.lessons);
       case _:
@@ -368,6 +383,7 @@ extension CourseDataPatterns on CourseData {
             @JsonKey(name: 'learning_objectives') String? learningObjectives,
             String? courseCover,
             bool? isEnrolled,
+            bool? locked,
             @JsonKey(name: 'overview_videos')
             List<CourseOverviewVideoData>? overviewVideos,
             List<LessonData>? lessons)?
@@ -384,6 +400,7 @@ extension CourseDataPatterns on CourseData {
             _that.learningObjectives,
             _that.courseCover,
             _that.isEnrolled,
+            _that.locked,
             _that.overviewVideos,
             _that.lessons);
       case _:
@@ -403,6 +420,7 @@ class _CourseData extends CourseData {
       @JsonKey(name: 'learning_objectives') this.learningObjectives,
       this.courseCover,
       this.isEnrolled,
+      this.locked,
       @JsonKey(name: 'overview_videos')
       final List<CourseOverviewVideoData>? overviewVideos,
       final List<LessonData>? lessons})
@@ -427,6 +445,10 @@ class _CourseData extends CourseData {
   final String? courseCover;
   @override
   final bool? isEnrolled;
+
+  /// The student sees the course page but may not open anything in it.
+  @override
+  final bool? locked;
   final List<CourseOverviewVideoData>? _overviewVideos;
   @override
   @JsonKey(name: 'overview_videos')
@@ -479,6 +501,7 @@ class _CourseData extends CourseData {
                 other.courseCover == courseCover) &&
             (identical(other.isEnrolled, isEnrolled) ||
                 other.isEnrolled == isEnrolled) &&
+            (identical(other.locked, locked) || other.locked == locked) &&
             const DeepCollectionEquality()
                 .equals(other._overviewVideos, _overviewVideos) &&
             const DeepCollectionEquality().equals(other._lessons, _lessons));
@@ -495,12 +518,13 @@ class _CourseData extends CourseData {
       learningObjectives,
       courseCover,
       isEnrolled,
+      locked,
       const DeepCollectionEquality().hash(_overviewVideos),
       const DeepCollectionEquality().hash(_lessons));
 
   @override
   String toString() {
-    return 'CourseData(id: $id, title: $title, teacher: $teacher, description: $description, learningObjectives: $learningObjectives, courseCover: $courseCover, isEnrolled: $isEnrolled, overviewVideos: $overviewVideos, lessons: $lessons)';
+    return 'CourseData(id: $id, title: $title, teacher: $teacher, description: $description, learningObjectives: $learningObjectives, courseCover: $courseCover, isEnrolled: $isEnrolled, locked: $locked, overviewVideos: $overviewVideos, lessons: $lessons)';
   }
 }
 
@@ -520,6 +544,7 @@ abstract mixin class _$CourseDataCopyWith<$Res>
       @JsonKey(name: 'learning_objectives') String? learningObjectives,
       String? courseCover,
       bool? isEnrolled,
+      bool? locked,
       @JsonKey(name: 'overview_videos')
       List<CourseOverviewVideoData>? overviewVideos,
       List<LessonData>? lessons});
@@ -547,6 +572,7 @@ class __$CourseDataCopyWithImpl<$Res> implements _$CourseDataCopyWith<$Res> {
     Object? learningObjectives = freezed,
     Object? courseCover = freezed,
     Object? isEnrolled = freezed,
+    Object? locked = freezed,
     Object? overviewVideos = freezed,
     Object? lessons = freezed,
   }) {
@@ -578,6 +604,10 @@ class __$CourseDataCopyWithImpl<$Res> implements _$CourseDataCopyWith<$Res> {
       isEnrolled: freezed == isEnrolled
           ? _self.isEnrolled
           : isEnrolled // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      locked: freezed == locked
+          ? _self.locked
+          : locked // ignore: cast_nullable_to_non_nullable
               as bool?,
       overviewVideos: freezed == overviewVideos
           ? _self._overviewVideos

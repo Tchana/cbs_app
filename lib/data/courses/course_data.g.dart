@@ -16,6 +16,7 @@ _CourseData _$CourseDataFromJson(Map<String, dynamic> json) => _CourseData(
       learningObjectives: json['learning_objectives'] as String?,
       courseCover: json['courseCover'] as String?,
       isEnrolled: json['isEnrolled'] as bool?,
+      locked: json['locked'] as bool?,
       overviewVideos: (json['overview_videos'] as List<dynamic>?)
           ?.map((e) =>
               CourseOverviewVideoData.fromJson(e as Map<String, dynamic>))
@@ -34,6 +35,7 @@ Map<String, dynamic> _$CourseDataToJson(_CourseData instance) =>
       'learning_objectives': instance.learningObjectives,
       'courseCover': instance.courseCover,
       'isEnrolled': instance.isEnrolled,
+      'locked': instance.locked,
       'overview_videos': instance.overviewVideos,
       'lessons': instance.lessons,
     };

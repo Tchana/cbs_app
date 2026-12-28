@@ -16,6 +16,8 @@ abstract class CourseData with _$CourseData {
     @JsonKey(name: 'learning_objectives') String? learningObjectives,
     String? courseCover,
     bool? isEnrolled,
+    /// The student sees the course page but may not open anything in it.
+    bool? locked,
     @JsonKey(name: 'overview_videos')
     List<CourseOverviewVideoData>? overviewVideos,
     List<LessonData>? lessons,

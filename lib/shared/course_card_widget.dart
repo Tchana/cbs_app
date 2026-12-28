@@ -1,4 +1,5 @@
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
+import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/utils/app_colors.dart';
@@ -101,7 +102,9 @@ class _MobileCourseCard extends StatelessWidget {
                       color: iconBg,
                     ),
                     child: Icon(
-                      Icons.menu_book_rounded,
+                      courseData.locked == true
+                          ? Icons.lock_outline_rounded
+                          : Icons.menu_book_rounded,
                       size: 26,
                       color: iconColor,
                     ),
@@ -135,6 +138,17 @@ class _MobileCourseCard extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(height: 2),
+                        if (courseData.locked == true)
+                          Text(
+                            (AppLocalizations.of(context) ??
+                                    AppLocalizations(const Locale('fr')))
+                                .noAccess,
+                            style: verySmallStyle12.copyWith(
+                              color: iconColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                       ],
                     ),
                   ),

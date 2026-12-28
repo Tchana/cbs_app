@@ -137,17 +137,16 @@ class SupabaseService {
     final res = await _client
         .from('courses')
         .select(_courseSelect)
-        .eq('active', true)
         .order('created_at', ascending: false);
 
-    try {
-      final access = await fetchMyAccessProfile();
-      _syncAccessProfileToController(access);
-    } catch (_) {}
-
-    return (res as List)
+    final courses = (await _listableCourses(res as List))
         .map((row) => _courseFromRow(row as Map<String, dynamic>))
         .toList();
+    // Courses the student can open come first.
+    return [
+      ...courses.where((c) => c.locked != true),
+      ...courses.where((c) => c.locked == true),
+    ];
   }
 
   Future<List<CourseData>> searchCourses(String query) async {
@@ -157,10 +156,9 @@ class SupabaseService {
       final res = await _client
           .from('courses')
           .select(_courseSelect)
-          .eq('active', true)
           .order('created_at', ascending: false)
           .limit(12);
-      return (res as List)
+      return (await _listableCourses(res as List))
           .map((row) => _courseFromRow(row as Map<String, dynamic>))
           .toList();
     }
@@ -168,12 +166,11 @@ class SupabaseService {
     final byTextRes = await _client
         .from('courses')
         .select(_courseSelect)
-        .eq('active', true)
         .or('title.ilike.%$q%,description.ilike.%$q%')
         .order('created_at', ascending: false)
         .limit(30);
 
-    final byText = (byTextRes as List)
+    final byText = (await _listableCourses(byTextRes as List))
         .map((row) => _courseFromRow(row as Map<String, dynamic>))
         .toList();
 
@@ -194,11 +191,10 @@ class SupabaseService {
       final byTeacherRes = await _client
           .from('courses')
           .select(_courseSelect)
-          .eq('active', true)
           .inFilter('teacher_id', teacherIds)
           .order('created_at', ascending: false)
           .limit(30);
-      byTeacher = (byTeacherRes as List)
+      byTeacher = (await _listableCourses(byTeacherRes as List))
           .map(
             (row) => _courseFromRow(row as Map<String, dynamic>),
           )
@@ -213,6 +209,55 @@ class SupabaseService {
     return map.values.toList();
   }
 
+  /// A student keeps a course they have taken, even once it is deactivated: the
+  /// server only sends them what they may see. Staff can read every course, so
+  /// inactive ones are left out for them.
+  Future<List<dynamic>> _listableCourses(List<dynamic> rows) async {
+    var role = '';
+    try {
+      final access = await fetchMyAccessProfile();
+      _syncAccessProfileToController(access);
+      role = access['role']?.toString() ?? '';
+    } catch (_) {}
+
+    final outlines = role == 'student'
+        ? await _lockedOutlines()
+        : const <String, dynamic>{};
+
+    return rows.where((row) {
+      final course = row as Map<String, dynamic>;
+      if (course['active'] == true) return true;
+      // Without the visibility column the server does not filter yet.
+      return role == 'student' && course.containsKey('visibility');
+    }).map((row) {
+      final course = row as Map<String, dynamic>;
+      final id = course['id']?.toString();
+      if (!outlines.containsKey(id)) return course;
+      // Its lessons cannot be read; the outline holds their titles only.
+      return {...course, 'locked': true, 'lessons': outlines[id]};
+    }).toList();
+  }
+
+  /// The courses locked to the signed-in student, with their lesson outline.
+  Future<Map<String, dynamic>> _lockedOutlines() async {
+    try {
+      final rows = await _client.rpc('locked_course_outlines') as List;
+      return {
+        for (final row in rows)
+          (row as Map)['course_id'].toString(): row['lessons'],
+      };
+    } catch (e) {
+      debugPrint('Could not list locked courses: $e');
+      return const {};
+    }
+  }
+
+  /// Records that a student opened something in a course, which they then keep.
+  Future<void> markCourseStarted(String courseId) => _client.rpc(
+        'mark_course_started',
+        params: {'p_course_id': courseId},
+      );
+
   CourseData _courseFromRow(Map<String, dynamic> row) {
     final teacher = row['teacher'];
     final lessonsList = row['lessons'] as List<dynamic>?;
@@ -226,6 +271,7 @@ class SupabaseService {
       description: row['description'] as String?,
       learningObjectives: row['learning_objectives'] as String?,
       courseCover: row['course_cover_url'] as String?,
+      locked: row['locked'] == true,
       overviewVideos: overviewVideosList
           ?.map((e) => _overviewVideoFromRow(e as Map<String, dynamic>))
           .toList()

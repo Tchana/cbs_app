@@ -354,7 +354,21 @@ class _CourseTileState extends State<CourseTile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: CourseCover(course: course)),
+                Expanded(
+                  child: course.locked == true
+                      ? Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CourseCover(course: course),
+                            Positioned(
+                              top: 10,
+                              right: 10,
+                              child: LockedLabel(text: l10n.noAccess),
+                            ),
+                          ],
+                        )
+                      : CourseCover(course: course),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Column(
@@ -379,6 +393,36 @@ class _CourseTileState extends State<CourseTile> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "No access" over a course cover.
+class LockedLabel extends StatelessWidget {
+  const LockedLabel({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DesktopTheme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xD9140D07),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.lock_rounded, size: 14, color: DesktopTheme.gold),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: t.body(12, color: Colors.white, weight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }

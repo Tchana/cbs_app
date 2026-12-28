@@ -62,6 +62,8 @@ class _LessonPageState extends State<LessonPage>
 
   CourseData? get _courseData => widget.courseData;
 
+  bool get _locked => _courseData?.locked == true;
+
   @override
   void initState() {
     super.initState();
@@ -86,9 +88,21 @@ class _LessonPageState extends State<LessonPage>
     super.dispose();
   }
 
+  /// Opening a lesson file or video counts as starting the course, so the
+  /// student keeps it if it is hidden later.
+  Future<void> _markStarted() async {
+    final id = _courseData?.id ?? '';
+    if (id.isEmpty) return;
+    try {
+      await _apiService.markCourseStarted(id);
+    } catch (e) {
+      debugPrint('Could not record the course as started: $e');
+    }
+  }
+
   Future<void> _loadForumGroup() async {
     final title = (_courseData?.title ?? '').trim();
-    if (title.isEmpty) return;
+    if (title.isEmpty || _locked) return;
     if (_forumCourseTitle == title && (_forumGroup != null || _forumLoading)) {
       return;
     }
@@ -206,6 +220,8 @@ class _LessonPageState extends State<LessonPage>
         headerSliverBuilder: (context, innerBoxIsScrolled) {
           return [
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            if (_locked)
+              SliverToBoxAdapter(child: _LockedNotice(l10n: l10n)),
             if (wide && description.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
@@ -269,6 +285,7 @@ class _LessonPageState extends State<LessonPage>
                         ),
                       ],
                     ),
+                    if (!_locked) ...[
                     gapH16,
                     CbsButton(
                       width: double.infinity,
@@ -288,6 +305,7 @@ class _LessonPageState extends State<LessonPage>
                         ),
                       ),
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -364,6 +382,8 @@ class _LessonPageState extends State<LessonPage>
             ),
             _ResourcesTab(
               resources: resources,
+              onOpen: _markStarted,
+              locked: _locked,
               l10n: l10n,
               isDark: isDark,
               borderColor: borderColor,
@@ -372,6 +392,7 @@ class _LessonPageState extends State<LessonPage>
               bodyColor: bodyColor,
             ),
             _DiscussionsTab(
+              locked: _locked,
               group: _forumGroup,
               loading: _forumLoading,
               l10n: l10n,
@@ -410,6 +431,50 @@ class _LessonPageState extends State<LessonPage>
             const SizedBox(width: 32),
           ],
           Expanded(child: content),
+        ],
+      ),
+    );
+  }
+}
+
+/// Says plainly that the student cannot open this course.
+class _LockedNotice extends StatelessWidget {
+  const _LockedNotice({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DesktopTheme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: t.accent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: t.accent.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_rounded, color: t.accent, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.courseLockedTitle,
+                  style: t.body(15, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.courseLockedMessage,
+                  style: t.body(13, color: t.muted),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -492,8 +557,14 @@ class _CourseAside extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: onOpenAssignments,
-                  icon: const Icon(Icons.assignment_outlined, size: 19),
+                  onPressed:
+                      course.locked == true ? null : onOpenAssignments,
+                  icon: Icon(
+                    course.locked == true
+                        ? Icons.lock_outline_rounded
+                        : Icons.assignment_outlined,
+                    size: 19,
+                  ),
                   label: Text(l10n.viewAssignments),
                   style: FilledButton.styleFrom(
                     backgroundColor: t.accent,
@@ -628,6 +699,8 @@ class _OverviewTab extends StatelessWidget {
 class _ResourcesTab extends StatefulWidget {
   const _ResourcesTab({
     required this.resources,
+    required this.onOpen,
+    required this.locked,
     required this.l10n,
     required this.isDark,
     required this.borderColor,
@@ -637,6 +710,8 @@ class _ResourcesTab extends StatefulWidget {
   });
 
   final List<_CourseResourceEntry> resources;
+  final VoidCallback onOpen;
+  final bool locked;
   final AppLocalizations l10n;
   final bool isDark;
   final Color borderColor;
@@ -707,7 +782,7 @@ class _ResourcesTabState extends State<_ResourcesTab> {
                       resourceType: entry.resource.resourceType,
                     );
 
-                    if (isVideo) {
+                    if (isVideo && !widget.locked) {
                       return _VideoResourceTile(
                         resource: entry.resource,
                         lessonLabel: entry.lessonLabel,
@@ -722,6 +797,7 @@ class _ResourcesTabState extends State<_ResourcesTab> {
                             _playingUrl == url &&
                             url.isNotEmpty,
                         onPlay: () {
+                          widget.onOpen();
                           if (!PlatformCapabilities.supportsInAppWebView &&
                               !PlatformCapabilities.supportsHtmlIFrameEmbed) {
                             openVideoInApp(url, title: entry.resource.title);
@@ -738,6 +814,8 @@ class _ResourcesTabState extends State<_ResourcesTab> {
                     }
 
                     return _ResourceTile(
+                      onOpen: widget.onOpen,
+                      locked: widget.locked,
                       resource: entry.resource,
                       lessonId: entry.lessonId,
                       lessonLabel: entry.lessonLabel,
@@ -760,6 +838,7 @@ class _ResourcesTabState extends State<_ResourcesTab> {
 
 class _DiscussionsTab extends StatelessWidget {
   const _DiscussionsTab({
+    required this.locked,
     required this.group,
     required this.loading,
     required this.l10n,
@@ -767,6 +846,7 @@ class _DiscussionsTab extends StatelessWidget {
     required this.bodyColor,
   });
 
+  final bool locked;
   final GroupData? group;
   final bool loading;
   final AppLocalizations l10n;
@@ -778,7 +858,25 @@ class _DiscussionsTab extends StatelessWidget {
     return Builder(
       builder: (context) {
         Widget body;
-        if (loading) {
+        if (locked) {
+          body = Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 40, color: bodyColor),
+                  gapH12,
+                  Text(
+                    l10n.courseLockedDiscussion,
+                    textAlign: TextAlign.center,
+                    style: verySmallStyle14.copyWith(color: bodyColor),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else if (loading) {
           body = Center(
             child: CircularProgressIndicator(
               color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
@@ -1177,6 +1275,8 @@ class _VideoResourceTile extends StatelessWidget {
 
 class _ResourceTile extends StatelessWidget {
   const _ResourceTile({
+    required this.onOpen,
+    required this.locked,
     required this.resource,
     required this.lessonId,
     required this.lessonLabel,
@@ -1188,6 +1288,8 @@ class _ResourceTile extends StatelessWidget {
     required this.bodyColor,
   });
 
+  final VoidCallback onOpen;
+  final bool locked;
   final LessonResourceData resource;
   final String? lessonId;
   final String lessonLabel;
@@ -1204,19 +1306,22 @@ class _ResourceTile extends StatelessWidget {
     final kind = lessonResourceKindFromType(resource.resourceType);
     final label = (resource.title ?? '').trim().isNotEmpty
         ? resource.title!.trim()
-        : l10n.openFile;
+        : (locked ? l10n.resourcesLabel : l10n.openFile);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: url.isEmpty
             ? null
-            : () => openRemoteFile(
-                  url,
-                  title: resource.title,
-                  lessonId: lessonId,
-                  resourceType: resource.resourceType,
-                ),
+            : () {
+                  onOpen();
+                  openRemoteFile(
+                    url,
+                    title: resource.title,
+                    lessonId: lessonId,
+                    resourceType: resource.resourceType,
+                  );
+                },
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1257,7 +1362,9 @@ class _ResourceTile extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.chevron_right_rounded,
+                locked
+                    ? Icons.lock_outline_rounded
+                    : Icons.chevron_right_rounded,
                 size: 22,
                 color: bodyColor,
               ),

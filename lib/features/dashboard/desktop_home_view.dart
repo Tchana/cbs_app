@@ -192,7 +192,8 @@ class DesktopHomeView extends StatelessWidget {
   }
 
   /// The course the student opened last, or the first one.
-  CourseData? _currentCourse(List<CourseData> courses) {
+  CourseData? _currentCourse(List<CourseData> all) {
+    final courses = all.where((c) => c.locked != true).toList();
     for (final entry in recentAccess) {
       if (entry.kind != RecentAccessKind.course) continue;
       for (final course in courses) {
