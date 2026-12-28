@@ -1,4 +1,5 @@
-import 'package:center_for_biblical_studies/features/authentication/login_page.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_login_view.dart';
@@ -9,7 +10,6 @@ import 'package:center_for_biblical_studies/utils/constants/constants.dart';
 import 'package:center_for_biblical_studies/utils/text_styles.dart';
 import 'package:center_for_biblical_studies/widgets/auth_header.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Shown instead of the app until the emailed password has been replaced.
@@ -64,7 +64,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   Future<void> _signOut() async {
     await _service.finish();
-    Get.offAll(() => const LoginPage());
+    if (mounted) context.go(Routes.login);
   }
 
   @override

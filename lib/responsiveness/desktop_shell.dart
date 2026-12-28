@@ -25,6 +25,8 @@ class DesktopShell extends StatelessWidget {
     required this.destinations,
     required this.child,
     this.onSearch,
+    this.detailTitle,
+    this.onBack,
   });
 
   final int currentIndex;
@@ -32,6 +34,10 @@ class DesktopShell extends StatelessWidget {
   final List<DesktopNavDestination> destinations;
   final Widget child;
   final VoidCallback? onSearch;
+
+  /// Set over a page opened inside a tab, with its way back.
+  final String? detailTitle;
+  final VoidCallback? onBack;
 
   String _userLabel() {
     final user = AuthService.currentUser;
@@ -130,7 +136,7 @@ class DesktopShell extends StatelessWidget {
                       final inline = ensureDesktopShellController()
                           .inlineSearchEnabled
                           .value;
-                      if (inline || onSearch == null) {
+                      if ((inline && detailTitle == null) || onSearch == null) {
                         return const SizedBox.shrink();
                       }
                       return _MenuItem(
@@ -190,13 +196,13 @@ class DesktopShell extends StatelessWidget {
                   final shell = ensureDesktopShellController();
                   final inline = shell.inlineSearchEnabled.value;
                   final hint = shell.searchHint.value;
-                  final title = (shell.detailTitle.value ?? '').trim();
+                  final title = (detailTitle ?? '').trim();
                   final Widget row;
                   if (title.isNotEmpty) {
                     row = Row(
                       children: [
                         IconButton(
-                          onPressed: shell.goBackFromDetail,
+                          onPressed: onBack,
                           icon: const Icon(Icons.arrow_back_rounded),
                           tooltip: MaterialLocalizations.of(context)
                               .backButtonTooltip,

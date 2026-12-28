@@ -1,8 +1,7 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
-import 'package:center_for_biblical_studies/features/assignments/assignment_page.dart';
-import 'package:center_for_biblical_studies/features/assignments/course_assignments_page.dart';
-import 'package:center_for_biblical_studies/features/courses/lesson_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
@@ -32,10 +31,7 @@ class _CoursesPageState extends State<CoursesPage>
   late final TabController _tabController =
       TabController(length: 3, vsync: this);
 
-  int _widgetIndex = 0;
-  CourseData? selectedCourse;
   Worker? _searchWorker;
-  Worker? _pendingCourseWorker;
   DesktopShellController? _shellController;
   bool _inlineSearchEnabled = false;
 
@@ -58,132 +54,18 @@ class _CoursesPageState extends State<CoursesPage>
         if (mounted) setState(() {});
       });
     });
-    _pendingCourseWorker = ever<CourseData?>(_shell.pendingCourse, (course) {
-      if (course == null) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !Adaptive.isDesktop(context)) return;
-        final l10n = AppLocalizations.of(context) ??
-            AppLocalizations(const Locale('fr'));
-        _consumePendingCourseOpen(l10n);
-      });
-    });
   }
 
   void _configureDesktopSearch(AppLocalizations l10n) {
     if (_inlineSearchEnabled || !Adaptive.isDesktop(context)) return;
-    if (_widgetIndex != 0) return;
     _inlineSearchEnabled = true;
     _shell.enableInlineSearch(l10n.searchHint);
   }
 
   void _openCourse(CourseData course, AppLocalizations l10n) {
     RecentAccessService.markCourseAccessed(course.id);
-    if (Adaptive.isDesktop(context)) {
-      _openCourseInPlace(course, l10n);
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _CourseDetailsPage(course: course),
-      ),
-    );
-  }
-
-  void _openCourseInPlace(CourseData course, AppLocalizations l10n) {
-    final title = (course.title ?? '').trim();
-    setState(() {
-      selectedCourse = course;
-      _widgetIndex = 1;
-      _assignmentsCourseId = null;
-      _assignmentId = null;
-    });
-    _shell.disableInlineSearch();
-    _inlineSearchEnabled = false;
-    _shell.setDetailHeader(
-      title.isNotEmpty ? title : l10n.courseDefault,
-      onBack: _closeCourseDetail,
-    );
-  }
-
-  String? _assignmentsCourseId;
-  String? _assignmentId;
-  // Bumped to reload the list after an assignment has been open.
-  int _assignmentsVersion = 0;
-
-  void _openAssignmentsInPlace(String courseId, AppLocalizations l10n) {
-    setState(() {
-      _assignmentsCourseId = courseId;
-      _assignmentId = null;
-      _widgetIndex = 2;
-    });
-    _shell.setDetailHeader(
-      l10n.assignmentsTitle,
-      onBack: _closeAssignments,
-    );
-  }
-
-  void _openAssignmentInPlace(String assignmentId, AppLocalizations l10n) {
-    setState(() {
-      _assignmentId = assignmentId;
-      _widgetIndex = 3;
-    });
-    _shell.setDetailHeader(
-      l10n.assignmentTitleFallback,
-      onBack: _closeAssignment,
-    );
-  }
-
-  void _closeAssignment() {
-    if (!mounted) return;
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    setState(() {
-      _widgetIndex = 2;
-      _assignmentId = null;
-      _assignmentsVersion++;
-    });
-    _shell.setDetailHeader(
-      l10n.assignmentsTitle,
-      onBack: _closeAssignments,
-    );
-  }
-
-  void _closeAssignments() {
-    if (!mounted) return;
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    setState(() {
-      _widgetIndex = 1;
-      _assignmentsCourseId = null;
-    });
-    final title = (selectedCourse?.title ?? '').trim();
-    _shell.setDetailHeader(
-      title.isNotEmpty ? title : l10n.courseDefault,
-      onBack: _closeCourseDetail,
-    );
-  }
-
-  void _closeCourseDetail() {
-    if (!mounted) return;
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    setState(() {
-      _widgetIndex = 0;
-      selectedCourse = null;
-      _assignmentsCourseId = null;
-      _assignmentId = null;
-    });
-    _shell.clearDetailHeader();
-    _shell.enableInlineSearch(l10n.searchHint);
-    _inlineSearchEnabled = true;
-  }
-
-  void _consumePendingCourseOpen(AppLocalizations l10n) {
-    if (!Adaptive.isDesktop(context)) return;
-    final pending = _shell.takePendingCourse();
-    if (pending != null) {
-      _openCourseInPlace(pending, l10n);
-    }
+    final id = course.id ?? '';
+    if (id.isNotEmpty) context.go(Routes.course(id));
   }
 
   @override
@@ -195,18 +77,13 @@ class _CoursesPageState extends State<CoursesPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _configureDesktopSearch(l10n);
-      _consumePendingCourseOpen(l10n);
     });
   }
 
   @override
   void dispose() {
     _searchWorker?.dispose();
-    _pendingCourseWorker?.dispose();
     if (Get.isRegistered<DesktopShellController>()) {
-      if (_shell.hasDetailHeader) {
-        _shell.clearDetailHeader();
-      }
       _shell.disableInlineSearch();
     }
     _inlineSearchEnabled = false;
@@ -252,31 +129,19 @@ class _CoursesPageState extends State<CoursesPage>
             ? null
             : AppBar(
                 title: Text(
-                  _widgetIndex == 0
-                      ? l10n.navCourses
-                      : (selectedCourse?.title?.trim().isNotEmpty == true
-                          ? selectedCourse!.title!
-                          : l10n.courseDefault),
+                  l10n.navCourses,
                   style: smallStyle18.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 centerTitle: false,
-                leading: _widgetIndex == 0
-                    ? null
-                    : IconButton(
-                        onPressed: _closeCourseDetail,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                actions: _widgetIndex == 0
-                    ? [
-                        IconButton(
-                          onPressed: fetchData,
-                          icon: const Icon(Icons.refresh_rounded),
-                          tooltip: l10n.refresh,
-                        ),
-                      ]
-                    : null,
+                actions: [
+                  IconButton(
+                    onPressed: fetchData,
+                    icon: const Icon(Icons.refresh_rounded),
+                    tooltip: l10n.refresh,
+                  ),
+                ],
               ),
         body: SafeArea(
           child: DesktopPageFrame(
@@ -284,49 +149,14 @@ class _CoursesPageState extends State<CoursesPage>
               horizontal: isDesktop ? DesktopTheme.gutter : 20,
               vertical: 8,
             ),
-            child: IndexedStack(
-              index: _widgetIndex,
-              children: [
-                isDesktop
-                    ? _buildDesktopCoursesBody(context, l10n, filtered)
-                    : _buildMobileCoursesBody(
-                        context,
-                        l10n,
-                        isDark,
-                        dataController.courses,
-                      ),
-                LessonPage(
-                  key: ValueKey(selectedCourse?.id ?? 'course-detail'),
-                  courseData: selectedCourse,
-                  onBack: _closeCourseDetail,
-                  onOpenAssignments: isDesktop
-                      ? (courseId) => _openAssignmentsInPlace(courseId, l10n)
-                      : null,
-                ),
-                if (_assignmentsCourseId != null)
-                  CourseAssignmentsPage(
-                    key: ValueKey(
-                      '$_assignmentsCourseId-$_assignmentsVersion',
-                    ),
-                    courseId: _assignmentsCourseId!,
-                    embedded: isDesktop,
-                    onOpenAssignment: isDesktop
-                        ? (assignmentId) =>
-                            _openAssignmentInPlace(assignmentId, l10n)
-                        : null,
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (_assignmentId != null)
-                  AssignmentPage(
-                    key: ValueKey(_assignmentId),
-                    assignmentId: _assignmentId!,
-                    embedded: isDesktop,
-                  )
-                else
-                  const SizedBox.shrink(),
-              ],
-            ),
+            child: isDesktop
+                ? _buildDesktopCoursesBody(context, l10n, filtered)
+                : _buildMobileCoursesBody(
+                    context,
+                    l10n,
+                    isDark,
+                    dataController.courses,
+                  ),
           ),
         ),
       );
@@ -503,38 +333,3 @@ class _CoursesPageState extends State<CoursesPage>
   }
 }
 
-class _CourseDetailsPage extends StatelessWidget {
-  const _CourseDetailsPage({required this.course});
-  final CourseData course;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final title = (course.title ?? '').trim();
-    return Scaffold(
-      backgroundColor:
-          isDark ? CbsColors.darkBg : CbsColors.backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          title.isNotEmpty ? title : l10n.courseDefault,
-          style: smallStyle18.copyWith(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: false,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-      ),
-      body: SafeArea(
-        child: DesktopPageFrame(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: LessonPage(
-            courseData: course,
-          ),
-        ),
-      ),
-    );
-  }
-}

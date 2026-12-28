@@ -1,3 +1,5 @@
+import 'package:center_for_biblical_studies/router/app_router.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
 import 'package:center_for_biblical_studies/features/courses/document_viewer_screen.dart';
 import 'package:center_for_biblical_studies/features/reader/document_reader_screen.dart';
@@ -21,6 +23,10 @@ Future<void> openVideoInApp(
   final trimmed = url.trim();
   if (trimmed.isEmpty) return;
   if (!isInAppVideoResource(url: trimmed)) return;
+
+  if (kIsWeb && await _openAddress(Routes.video(trimmed, title: title))) {
+    return;
+  }
 
   final signed = await resolveStorageViewUrl(trimmed);
 
@@ -71,6 +77,13 @@ Future<void> openRemoteFile(
 
   final bookCacheId = (bookId ?? '').trim();
   final lessonCacheId = (lessonId ?? '').trim();
+
+  if (kIsWeb &&
+      await _openAddress(
+        Routes.file(trimmed, title: title, bookId: bookCacheId),
+      )) {
+    return;
+  }
 
   // Web and Windows desktop have their own reading screen.
   if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) {
@@ -181,6 +194,15 @@ Future<void> openRemoteFile(
   }
 
   await Get.to(() => screen);
+}
+
+/// Opens a page by its address. False when there is none, as for another
+/// site's file: the caller then shows it without one.
+Future<bool> _openAddress(String? address) async {
+  final router = appRouter;
+  if (router == null || address == null) return false;
+  router.push<void>(address);
+  return true;
 }
 
 Future<bool> launchExternalUrl(String url) async {

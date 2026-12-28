@@ -1,3 +1,6 @@
+import 'package:center_for_biblical_studies/data/authentication/register_data.dart';
+import 'package:center_for_biblical_studies/router/route_pages.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
 import 'package:center_for_biblical_studies/features/dashboard/dashboard_page.dart';
@@ -11,6 +14,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeDashboardSupabaseService extends SupabaseService {
   const _FakeDashboardSupabaseService();
+
+  @override
+  Future<List<RegisterData>> fetchTeachers() async => const [];
 }
 
 void main() {
@@ -61,6 +67,9 @@ void main() {
 
   testWidgets('Dashboard course card navigates to course details page',
       (tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final dc = Get.put(DataController());
     dc.setCourses(const [
       CourseData(
@@ -77,18 +86,33 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: [
+      MaterialApp.router(
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        supportedLocales: [Locale('en'), Locale('fr')],
-        home: DashboardPage(
-          apiService: _FakeDashboardSupabaseService(),
-          enableProfileLoad: false,
-          enableVerseLoad: false,
+        supportedLocales: const [Locale('en'), Locale('fr')],
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, __) => const DashboardPage(
+                apiService: _FakeDashboardSupabaseService(),
+                enableProfileLoad: false,
+                enableVerseLoad: false,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'courses/:courseId',
+                  builder: (_, state) => CourseRoute(
+                    courseId: state.pathParameters['courseId']!,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

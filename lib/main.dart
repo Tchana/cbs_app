@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:go_router/go_router.dart';
+import 'package:center_for_biblical_studies/router/app_router.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
-import 'package:center_for_biblical_studies/features/authentication/login_page.dart';
-import 'package:center_for_biblical_studies/features/splash_screens/splash_screens.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
-import 'package:center_for_biblical_studies/page/main_page.dart';
-import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/services/settings_service.dart';
 import 'package:center_for_biblical_studies/supabase/supabase_config.dart';
@@ -18,6 +19,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  usePathUrlStrategy();
   webview_web.registerWebViewWebPlatform();
   await Supabase.initialize(
     url: SupabaseConfig.url,
@@ -25,11 +27,17 @@ void main() async {
   );
   Get.put(DataController(), permanent: true);
   Get.put(DesktopShellController(), permanent: true);
-  runApp(const MyApp());
+  // Installed apps open on the splash screen; on the web the address decides.
+  final router = createAppRouter(
+    initialLocation: kIsWeb ? null : Routes.splash,
+  );
+  runApp(MyApp(router: router));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, required this.router});
+
+  final GoRouter router;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -63,8 +71,11 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      navigatorKey: Get.key,
+    return GetMaterialApp.router(
+      routerDelegate: widget.router.routerDelegate,
+      routeInformationParser: widget.router.routeInformationParser,
+      routeInformationProvider: widget.router.routeInformationProvider,
+      backButtonDispatcher: widget.router.backButtonDispatcher,
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) =>
           AppLocalizations.of(context)?.appName ??
@@ -84,17 +95,6 @@ class _MyAppState extends State<MyApp> {
         Locale('en', ''),
         Locale('fr', ''),
       ],
-      getPages: [
-        GetPage(name: '/MainPage', page: () => const MainPage()),
-      ],
-      home: Builder(
-        builder: (context) {
-          if (Adaptive.isDesktop(context)) {
-            return const LoginPage();
-          }
-          return const SplashScreen();
-        },
-      ),
     );
   }
 }

@@ -1,4 +1,5 @@
-import 'package:center_for_biblical_studies/features/assignments/assignment_page.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/features/assignments/assignments_list.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
@@ -6,18 +7,18 @@ import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+
+/// Raised when work is handed in, so the list behind shows it.
+final assignmentsChanged = ValueNotifier<int>(0);
 
 class CourseAssignmentsPage extends StatefulWidget {
   final String courseId;
   final bool embedded;
-  final void Function(String assignmentId)? onOpenAssignment;
 
   const CourseAssignmentsPage({
     super.key,
     required this.courseId,
     this.embedded = false,
-    this.onOpenAssignment,
   });
 
   @override
@@ -33,6 +34,7 @@ class _CourseAssignmentsPageState extends State<CourseAssignmentsPage> {
   void initState() {
     super.initState();
     _future = _apiService.fetchPublishedAssignmentsForCourse(widget.courseId);
+    assignmentsChanged.addListener(_reload);
   }
 
   Future<void> _reload() async {
@@ -42,15 +44,13 @@ class _CourseAssignmentsPageState extends State<CourseAssignmentsPage> {
     });
   }
 
-  Future<void> _open(String assignmentId) async {
-    final openInShell = widget.onOpenAssignment;
-    if (openInShell != null) {
-      openInShell(assignmentId);
-      return;
-    }
-    await Get.to(() => AssignmentPage(assignmentId: assignmentId));
-    // The work may have been handed in meanwhile.
-    if (mounted) await _reload();
+  void _open(String assignmentId) =>
+      context.go(Routes.assignment(widget.courseId, assignmentId));
+
+  @override
+  void dispose() {
+    assignmentsChanged.removeListener(_reload);
+    super.dispose();
   }
 
   @override

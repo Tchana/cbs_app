@@ -1,7 +1,8 @@
+import 'package:center_for_biblical_studies/router/app_router.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
 import 'dart:io';
 
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
-import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/services/settings_service.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
 import 'package:flutter/foundation.dart';
@@ -213,10 +214,6 @@ class ChatNotificationService {
   void _onNotificationTap(NotificationResponse response) {
     final roomId = response.payload?.trim();
     if (roomId == null || roomId.isEmpty) return;
-    try {
-      final shell = ensureDesktopShellController();
-      // Forum tab index in MainPage.
-      shell.requestedTab.value = 3;
-    } catch (_) {}
+    appRouter?.go(Routes.chat(roomId));
   }
 }

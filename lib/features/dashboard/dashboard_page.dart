@@ -1,3 +1,5 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -5,8 +7,6 @@ import 'package:center_for_biblical_studies/data/authentication/register_data.da
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
 import 'package:center_for_biblical_studies/data/library/library_data.dart';
-import 'package:center_for_biblical_studies/features/announcements/announcements_page.dart';
-import 'package:center_for_biblical_studies/features/courses/lesson_page.dart';
 import 'package:center_for_biblical_studies/shared/open_remote_file.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/auth_service.dart';
@@ -21,7 +21,6 @@ import 'package:center_for_biblical_studies/shared/rich_text_content.dart';
 import 'package:center_for_biblical_studies/shared/section_header.dart';
 import 'package:center_for_biblical_studies/features/dashboard/desktop_home_view.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
-import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
 import 'package:center_for_biblical_studies/utils/app_colors.dart';
 import 'package:center_for_biblical_studies/utils/app_sizes.dart';
@@ -70,7 +69,7 @@ class _DashboardPageState extends State<DashboardPage> {
   SupabaseService get apiService => widget.apiService;
 
   Future<void> _contactTeacher(RegisterData teacher) async {
-    await _openTeacherWhatsAppContact(
+    await openTeacherWhatsAppContact(
       context: context,
       supabase: apiService,
       teacher: teacher,
@@ -134,15 +133,8 @@ class _DashboardPageState extends State<DashboardPage> {
     await RecentAccessService.markCourseAccessed(course.id);
     await _loadRecentAccess();
     if (!mounted) return;
-    if (Adaptive.isDesktop(context)) {
-      ensureDesktopShellController().openCourseInShell(course);
-      return;
-    }
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _CourseDetailsPage(course: course),
-      ),
-    );
+    final id = course.id ?? '';
+    if (id.isNotEmpty) context.go(Routes.course(id));
   }
 
   Future<void> _openBookQuick(LibraryData book, AppLocalizations l10n) async {
@@ -317,11 +309,7 @@ class _DashboardPageState extends State<DashboardPage> {
           onRefresh: fetchData,
           onSearch: () => _openSearch(l10n),
           onOpenAnnouncements: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => AnnouncementsPage(apiService: apiService),
-              ),
-            );
+            await context.push(Routes.announcements);
             if (!mounted) return;
             final unread = await apiService.fetchUnreadAnnouncementsCount();
             setState(() => _unreadAnnouncements = unread);
@@ -329,21 +317,10 @@ class _DashboardPageState extends State<DashboardPage> {
           onOpenCourse: _openCourseDetails,
           onOpenBook: (book) => _openBookQuick(book, l10n),
           onOpenTeacher: (teacher) {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => _TeacherDetailsPage(
-                  teacher: teacher,
-                  onContact: () => _contactTeacher(teacher),
-                ),
-              ),
-            );
+            context.push(Routes.teacher(teacher.id ?? ''));
           },
           onSeeAllTeachers: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const _AllTeachersPage(),
-              ),
-            );
+            context.push(Routes.teachers);
           },
           onContactTeacher: _contactTeacher,
         ),
@@ -368,12 +345,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     IconButton(
                       onPressed: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                AnnouncementsPage(apiService: apiService),
-                          ),
-                        );
+                        await context.push(Routes.announcements);
                         if (mounted) {
                           final unread =
                               await apiService.fetchUnreadAnnouncementsCount();
@@ -522,12 +494,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           alignment: Alignment.centerRight,
                           child: TextButton.icon(
                             onPressed: () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      AnnouncementsPage(apiService: apiService),
-                                ),
-                              );
+                              await context.push(Routes.announcements);
                               if (mounted) {
                                 final unread = await apiService
                                     .fetchUnreadAnnouncementsCount();
@@ -646,11 +613,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           title: l10n.teachersSection,
                           moreText: l10n.seeAll,
                           onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const _AllTeachersPage(),
-                              ),
-                            );
+                            context.push(Routes.teachers);
                           },
                         ),
                         gapH12,
@@ -669,16 +632,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     ? _HomeTeacherAvatars(
                                         teachers: teachers,
                                         onTap: (teacher) {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  _TeacherDetailsPage(
-                                                teacher: teacher,
-                                                onContact: () =>
-                                                    _contactTeacher(teacher),
-                                              ),
-                                            ),
-                                          );
+                                          context.push(Routes.teacher(teacher.id ?? ''));
                                         },
                                       )
                                     : SizedBox(
@@ -690,18 +644,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       itemBuilder: (_, i) => _TeacherCard(
                                         teacher: teachers[i],
                                         onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  _TeacherDetailsPage(
-                                                teacher: teachers[i],
-                                                onContact: () =>
-                                                    _contactTeacher(
-                                                  teachers[i],
-                                                ),
-                                              ),
-                                            ),
-                                          );
+                                          context.push(Routes.teacher(teachers[i].id ?? ''));
                                         },
                                         onContact: () => _contactTeacher(
                                           teachers[i],
@@ -1133,20 +1076,9 @@ class _DashboardSearchDelegate extends SearchDelegate<void> {
                   subtitle: (t.email ?? '').trim(),
                   trailingColor: subColor,
                   onTap: () {
-                    final navigator = Navigator.of(context);
+                    final router = GoRouter.of(context);
                     close(context, null);
-                    navigator.push(
-                      MaterialPageRoute(
-                        builder: (_) => _TeacherDetailsPage(
-                          teacher: t,
-                          onContact: () => _openTeacherWhatsAppContact(
-                            context: context,
-                            supabase: _supabase,
-                            teacher: t,
-                          ),
-                        ),
-                      ),
-                    );
+                    router.push(Routes.teacher(t.id ?? ''));
                   },
                 );
               }),
@@ -1176,16 +1108,9 @@ class _DashboardSearchDelegate extends SearchDelegate<void> {
                   subtitle: (c.description ?? '').trim(),
                   trailingColor: subColor,
                   onTap: () {
+                    final router = GoRouter.of(context);
                     close(context, null);
-                    if (Adaptive.isDesktop(context)) {
-                      ensureDesktopShellController().openCourseInShell(c);
-                      return;
-                    }
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => _CourseDetailsPage(course: c),
-                      ),
-                    );
+                    router.go(Routes.course(c.id ?? ''));
                   },
                 );
               }),
@@ -1217,13 +1142,9 @@ class _DashboardSearchDelegate extends SearchDelegate<void> {
                           .trim(),
                   trailingColor: subColor,
                   onTap: () {
-                    final navigator = Navigator.of(context);
+                    final router = GoRouter.of(context);
                     close(context, null);
-                    navigator.push(
-                      MaterialPageRoute(
-                        builder: (_) => _BookDetailsPage(book: b),
-                      ),
-                    );
+                    router.push(Routes.book(b.id ?? ''));
                   },
                 );
               }),
@@ -1333,7 +1254,7 @@ class _DashboardSearchData {
   final List<LibraryData> books;
 }
 
-Future<void> _openTeacherWhatsAppContact({
+Future<void> openTeacherWhatsAppContact({
   required BuildContext context,
   required SupabaseService supabase,
   required RegisterData teacher,
@@ -1365,14 +1286,14 @@ Future<void> _openTeacherWhatsAppContact({
   }
 }
 
-class _AllTeachersPage extends StatefulWidget {
-  const _AllTeachersPage();
+class AllTeachersPage extends StatefulWidget {
+  const AllTeachersPage({super.key});
 
   @override
-  State<_AllTeachersPage> createState() => _AllTeachersPageState();
+  State<AllTeachersPage> createState() => _AllTeachersPageState();
 }
 
-class _AllTeachersPageState extends State<_AllTeachersPage> {
+class _AllTeachersPageState extends State<AllTeachersPage> {
   final SupabaseService _supabase = SupabaseService();
   late Future<List<RegisterData>> _teachersFuture;
 
@@ -1447,20 +1368,9 @@ class _AllTeachersPageState extends State<_AllTeachersPage> {
                 return _TeacherCard(
                   teacher: teacher,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => _TeacherDetailsPage(
-                          teacher: teacher,
-                          onContact: () => _openTeacherWhatsAppContact(
-                            context: context,
-                            supabase: _supabase,
-                            teacher: teacher,
-                          ),
-                        ),
-                      ),
-                    );
+                    context.push(Routes.teacher(teacher.id ?? ''));
                   },
-                  onContact: () => _openTeacherWhatsAppContact(
+                  onContact: () => openTeacherWhatsAppContact(
                     context: context,
                     supabase: _supabase,
                     teacher: teacher,
@@ -1835,43 +1745,9 @@ class _TeacherCard extends StatelessWidget {
   }
 }
 
-class _CourseDetailsPage extends StatelessWidget {
-  const _CourseDetailsPage({required this.course});
-  final CourseData course;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n =
-        AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final title = (course.title ?? '').trim();
-    return Scaffold(
-      backgroundColor: isDark ? CbsColors.darkBg : CbsColors.backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          title.isNotEmpty ? title : l10n.courseDefault,
-          style: smallStyle18.copyWith(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: false,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: LessonPage(
-            courseData: course,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TeacherDetailsPage extends StatelessWidget {
-  const _TeacherDetailsPage({
+class TeacherDetailsPage extends StatelessWidget {
+  const TeacherDetailsPage({
+    super.key,
     required this.teacher,
     required this.onContact,
   });
@@ -2093,8 +1969,8 @@ class _TeacherInfoSection extends StatelessWidget {
   }
 }
 
-class _BookDetailsPage extends StatelessWidget {
-  const _BookDetailsPage({required this.book});
+class BookDetailsPage extends StatelessWidget {
+  const BookDetailsPage({super.key, required this.book});
   final LibraryData book;
 
   @override

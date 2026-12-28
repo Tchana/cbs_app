@@ -1,8 +1,8 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
-import 'package:center_for_biblical_studies/features/authentication/login_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/models/app_update_info.dart';
-import 'package:center_for_biblical_studies/page/main_page.dart';
 import 'package:center_for_biblical_studies/services/auth_service.dart';
 import 'package:center_for_biblical_studies/services/settings_service.dart';
 import 'package:center_for_biblical_studies/services/update_service.dart';
@@ -39,22 +39,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (isLoggedIn) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MainPage()),
-      );
+      context.go(Routes.home);
     } else {
       final hasSeenOnboarding = await SettingsService.hasSeenOnboarding();
       if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => hasSeenOnboarding
-              ? const LoginPage()
-              : const OnboardingScreen(),
-        ),
-      );
+      context.go(hasSeenOnboarding ? Routes.login : Routes.welcome);
     }
 
     if (pendingUpdate != null) {
@@ -117,10 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finishOnboarding() async {
     await SettingsService.setOnboardingSeen(true);
     if (!mounted) return;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-    );
+    context.go(Routes.login);
   }
 
   @override

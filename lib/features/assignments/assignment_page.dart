@@ -1,3 +1,4 @@
+import 'package:center_for_biblical_studies/features/assignments/course_assignments_page.dart';
 import 'package:center_for_biblical_studies/features/assignments/assignment_drafts.dart';
 import 'package:center_for_biblical_studies/features/assignments/assignment_status.dart';
 import 'package:center_for_biblical_studies/features/assignments/assignment_view.dart';
@@ -134,6 +135,7 @@ class _AssignmentPageState extends State<AssignmentPage> {
         fileByQuestionId: _fileByQuestionId,
       );
       await AssignmentDrafts.clear(widget.assignmentId);
+      assignmentsChanged.value++;
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.translate('a_sent'))));

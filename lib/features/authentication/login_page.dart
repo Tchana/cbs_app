@@ -1,9 +1,9 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/data/authentication/login_data.dart';
 import 'package:center_for_biblical_studies/widgets/auth_header.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
-import 'package:center_for_biblical_studies/features/authentication/forgot_password_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
-import 'package:center_for_biblical_studies/page/main_page.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_login_view.dart';
 import 'package:center_for_biblical_studies/services/auth_service.dart';
@@ -17,7 +17,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.next});
+
+  /// The page that was asked for before signing in.
+  final String? next;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -47,16 +50,14 @@ class _LoginPageState extends State<LoginPage> {
   void _checkLoginStatus() async {
     final loggedIn = await AuthService.isLoggedIn();
     if (loggedIn && mounted) {
-      Get.offAll(() => const MainPage());
+      context.go(Routes.afterSignIn(widget.next));
     }
   }
 
   Future<void> _forgotPassword() async {
-    final done = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            ForgotPasswordPage(initialEmail: _emailController.text.trim()),
-      ),
+    final done = await context.push<bool>(
+      Routes.forgotPassword,
+      extra: _emailController.text.trim(),
     );
     if (done != true || !mounted) return;
     _passwordController.clear();
@@ -108,7 +109,7 @@ class _LoginPageState extends State<LoginPage> {
           SnackbarHelper.showSnackBar(l10n.loggedIn);
           _emailController.clear();
           _passwordController.clear();
-          Get.offAll(() => const MainPage());
+          context.go(Routes.afterSignIn(widget.next));
         }
       });
     } catch (e, stackTrace) {

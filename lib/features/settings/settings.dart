@@ -1,4 +1,5 @@
-import 'package:center_for_biblical_studies/features/authentication/login_page.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/services/auth_service.dart';
 import 'package:center_for_biblical_studies/services/settings_service.dart';
@@ -238,10 +239,7 @@ class _SettingsState extends State<Settings> {
     if (confirmed == true) {
       await AuthService.logout();
       if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginPage()),
-          (route) => false,
-        );
+        context.go(Routes.login);
       }
     }
   }

@@ -1,3 +1,5 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/group/group_data.dart';
 import 'package:center_for_biblical_studies/data/message/message_data.dart';
@@ -19,9 +21,13 @@ class ForumPage extends StatefulWidget {
   const ForumPage({
     super.key,
     SupabaseService? apiService,
+    this.roomId,
   }) : apiService = apiService ?? const SupabaseService.testable();
 
   final SupabaseService apiService;
+
+  /// The room the address names, shown beside the list on desktop.
+  final String? roomId;
 
   @override
   State<ForumPage> createState() => _ForumPageState();
@@ -36,10 +42,19 @@ class _ForumPageState extends State<ForumPage> {
   @override
   void initState() {
     super.initState();
+    _selectedGroupUuid = widget.roomId;
     if (dataController.groups.isEmpty) {
       fetchGroups();
     } else {
       _ensureSelectedGroup(dataController.groups, notify: false);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ForumPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.roomId != oldWidget.roomId && widget.roomId != null) {
+      _selectedGroupUuid = widget.roomId;
     }
   }
 
@@ -283,11 +298,9 @@ class _ForumPageState extends State<ForumPage> {
                                     isDark: isDark,
                                     selected:
                                         group.uuid == _selectedGroupUuid,
-                                    onTap: () {
-                                      setState(
-                                        () => _selectedGroupUuid = group.uuid,
-                                      );
-                                    },
+                                    onTap: () => context.go(
+                                      Routes.chat(group.uuid ?? ''),
+                                    ),
                                   );
                                 },
                               ),
@@ -927,12 +940,7 @@ class _GroupCardState extends State<_GroupCard> {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => GroupChatPage(group: widget.group),
-            ),
-          );
-          if (mounted) await _fetchLastMessage();
+          context.go(Routes.chat(widget.group.uuid ?? ''));
         },
         child: Container(
           decoration: BoxDecoration(

@@ -1,8 +1,9 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
 import 'package:center_for_biblical_studies/data/authentication/register_data.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
 import 'package:center_for_biblical_studies/data/group/group_data.dart';
-import 'package:center_for_biblical_studies/features/assignments/course_assignments_page.dart';
 import 'package:center_for_biblical_studies/features/courses/inline_video_player.dart';
 import 'package:center_for_biblical_studies/features/courses/video_viewer_screen.dart';
 import 'package:center_for_biblical_studies/features/forum/group_chat_page.dart';
@@ -22,18 +23,15 @@ import 'package:center_for_biblical_studies/utils/app_colors.dart';
 import 'package:center_for_biblical_studies/utils/app_sizes.dart';
 import 'package:center_for_biblical_studies/utils/text_styles.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 class LessonPage extends StatefulWidget {
   final CourseData? courseData;
   final VoidCallback? onBack;
-  final void Function(String courseId)? onOpenAssignments;
 
   const LessonPage({
     super.key,
     this.courseData,
     this.onBack,
-    this.onOpenAssignments,
   });
 
   static String _teacherDisplayName(
@@ -208,12 +206,7 @@ class _LessonPageState extends State<LessonPage>
     void openAssignments() {
       final courseId = _courseData?.id;
       if (courseId == null) return;
-      final openInShell = widget.onOpenAssignments;
-      if (openInShell != null) {
-        openInShell(courseId);
-        return;
-      }
-      Get.to(() => CourseAssignmentsPage(courseId: courseId));
+      context.go(Routes.assignments(courseId));
     }
 
     final content = NestedScrollView(

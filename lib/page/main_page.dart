@@ -1,52 +1,38 @@
+import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
+import 'package:center_for_biblical_studies/data/courses/course_data.dart';
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/core/platform/platform_capabilities.dart';
-import 'package:center_for_biblical_studies/features/authentication/change_password_page.dart';
-import 'package:center_for_biblical_studies/features/courses/courses_page.dart';
 import 'package:center_for_biblical_studies/features/dashboard/dashboard_page.dart';
-import 'package:center_for_biblical_studies/features/forum/forum_pages.dart';
-import 'package:center_for_biblical_studies/features/library/Library_page.dart';
-import 'package:center_for_biblical_studies/features/settings/settings.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/services/chat_notification_service.dart';
-import 'package:center_for_biblical_studies/services/password_reset_service.dart';
 import 'package:center_for_biblical_studies/utils/app_colors.dart';
 import 'package:center_for_biblical_studies/widgets/update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+  const MainPage({super.key, required this.path, required this.child});
+
+  /// The address shown, which picks the tab and the desktop back button.
+  final String path;
+  final Widget child;
 
   @override
   State<MainPage> createState() => _MainPageState();
 }
 
 class _MainPageState extends State<MainPage> {
-  List pages = [
-    DashboardPage(),
-    LibraryPage(),
-    CoursesPage(),
-    ForumPage(),
-    Settings(),
-  ];
-
-  int currentStep = 0;
-  Worker? _requestedTabWorker;
+  final DataController _data = Get.find<DataController>();
   bool _didCheckUpdates = false;
-  late bool _mustChangePassword = PasswordResetService().mustChangePassword;
 
   @override
   void initState() {
     super.initState();
-    final shell = ensureDesktopShellController();
-    _requestedTabWorker = ever(shell.requestedTab, (index) {
-      if (index == null) return;
-      shell.requestedTab.value = null;
-      if (!mounted) return;
-      setState(() => currentStep = index);
-    });
+    ensureDesktopShellController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeCheckUpdates();
       ChatNotificationService.instance.start();
@@ -60,25 +46,22 @@ class _MainPageState extends State<MainPage> {
     await UpdateDialog.showIfAvailable(context);
   }
 
-  @override
-  void dispose() {
-    _requestedTabWorker?.dispose();
-    super.dispose();
-  }
+  void onTap(int index) => context.go(Routes.tabs[index]);
 
-  void onTap(int index) {
-    setState(() {
-      currentStep = index;
-    });
+  /// The title over a course or its assignments, beside the desktop menu.
+  String? _detailTitle(AppLocalizations l10n, List<CourseData> courses) {
+    final parts = Uri.parse(widget.path).pathSegments;
+    if (parts.length < 2 || parts.first != 'courses') return null;
+    if (parts.length == 3) return l10n.assignmentsTitle;
+    if (parts.length > 3) return l10n.assignmentTitleFallback;
+    final title = (courses.firstWhereOrNull((c) => c.id == parts[1])?.title ?? '')
+        .trim();
+    return title.isEmpty ? l10n.courseDefault : title;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_mustChangePassword) {
-      return ChangePasswordPage(
-        onDone: () => setState(() => _mustChangePassword = false),
-      );
-    }
+    final currentStep = Routes.tabOf(widget.path);
     final l10n =
         AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -95,18 +78,23 @@ class _MainPageState extends State<MainPage> {
     ];
 
     if (Adaptive.isDesktop(context)) {
-      return DesktopShell(
-        currentIndex: currentStep,
-        onDestinationSelected: onTap,
-        destinations: destinations,
-        onSearch: () => openDashboardSearch(context),
-        child: pages[currentStep],
+      return Obx(
+        () => DesktopShell(
+          currentIndex: currentStep,
+          onDestinationSelected: onTap,
+          destinations: destinations,
+          onSearch: () => openDashboardSearch(context),
+          detailTitle: _detailTitle(l10n, _data.courses.toList()),
+          onBack: () => context.go(Routes.parentOf(widget.path)),
+          child: widget.child,
+        ),
       );
     }
 
     return Scaffold(
-      body: pages[currentStep],
-      bottomNavigationBar: SafeArea(
+      body: widget.child,
+      // Only the tabs themselves have the bar: a page inside one fills the screen.
+      bottomNavigationBar: !Routes.isTab(widget.path) ? null : SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),

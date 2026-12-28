@@ -1,18 +1,16 @@
+import 'package:center_for_biblical_studies/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:center_for_biblical_studies/data/authentication/register_data.dart';
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
 import 'package:center_for_biblical_studies/data/library/library_data.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
-import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/services/recent_access_service.dart';
 import 'package:center_for_biblical_studies/shared/cached_remote_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Section indexes of the main page, for the "see all" links.
-const _libraryTab = 1;
-const _coursesTab = 2;
 
 class DesktopHomeView extends StatelessWidget {
   const DesktopHomeView({
@@ -154,9 +152,7 @@ class DesktopHomeView extends StatelessWidget {
                           DesktopSectionHeader(
                             l10n.navCourses,
                             actionLabel: l10n.seeAll,
-                            onAction: () => ensureDesktopShellController()
-                                .requestedTab
-                                .value = _coursesTab,
+                            onAction: () => context.go(Routes.courses),
                           ),
                           _CourseRow(
                             l10n: l10n,
@@ -439,7 +435,7 @@ class _BookShelf extends StatelessWidget {
           l10n.library,
           actionLabel: l10n.seeAll,
           onAction: () =>
-              ensureDesktopShellController().requestedTab.value = _libraryTab,
+              context.go(Routes.library),
         ),
         if (books.isEmpty)
           Text(l10n.noItemsFound, style: t.body(14, color: t.muted))
