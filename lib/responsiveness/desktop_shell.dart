@@ -15,8 +15,8 @@ class DesktopNavDestination {
   final String label;
 }
 
-/// Desktop and web frame: a top bar with the school's name and the sections,
-/// and the page underneath.
+/// Desktop and web frame: a side menu with the school's logo and the sections,
+/// and the page beside it.
 class DesktopShell extends StatelessWidget {
   const DesktopShell({
     super.key,
@@ -50,10 +50,8 @@ class DesktopShell extends StatelessWidget {
     final l10n =
         AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
     final t = DesktopTheme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
-    final showName = width >= 1120;
-    final showIcons = width >= 960;
-    final searchInBar = width >= 1280;
+    // Below this width the menu narrows to icons with small labels.
+    final wide = MediaQuery.sizeOf(context).width >= 1100;
     final userLabel = _userLabel();
     final initials = userLabel.isEmpty
         ? 'S'
@@ -64,198 +62,211 @@ class DesktopShell extends StatelessWidget {
             .map((p) => p[0].toUpperCase())
             .join();
 
+    final avatar = CircleAvatar(
+      radius: 18,
+      backgroundColor: DesktopTheme.gold,
+      child: Text(
+        initials,
+        style: t.body(
+          13,
+          color: const Color(0xFF2A1608),
+          weight: FontWeight.w800,
+        ),
+      ),
+    );
+
     return Scaffold(
       backgroundColor: t.canvas,
-      body: Column(
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Material(
             color: t.bar,
             elevation: 3,
             child: SafeArea(
-              bottom: false,
+              right: false,
               child: SizedBox(
-                height: 68,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints:
-                        const BoxConstraints(maxWidth: DesktopTheme.maxWidth),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: width >= 1000 ? DesktopTheme.gutter : 16,
+                width: wide ? 248 : 92,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 24, 0, 20),
+                      child: Image.asset(
+                        wide
+                            ? 'assets/images/cbs_logo.png'
+                            : 'assets/images/cbs_emblem.png',
+                        width: wide ? 156 : 46,
+                        semanticLabel: l10n.appName,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.menu_book_rounded,
+                          color: DesktopTheme.gold,
+                          size: 36,
+                        ),
                       ),
-                      child: Row(
+                    ),
+                    Divider(
+                      height: 1,
+                      indent: 18,
+                      endIndent: 18,
+                      color: Colors.white.withValues(alpha: 0.14),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         children: [
-                          Image.asset(
-                            'assets/images/cbs_emblem.png',
-                            width: 40,
-                            height: 40,
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.menu_book_rounded,
-                              color: DesktopTheme.gold,
+                          for (var i = 0; i < destinations.length; i++)
+                            _MenuItem(
+                              icon: destinations[i].icon,
+                              label: destinations[i].label,
+                              selected: i == currentIndex,
+                              wide: wide,
+                              onTap: () => onDestinationSelected(i),
                             ),
-                          ),
-                          if (showName) ...[
-                            const SizedBox(width: 12),
-                            Text(
-                              l10n.appName,
-                              style: t.serif(16, color: Colors.white),
-                            ),
-                          ],
-                          const SizedBox(width: 24),
-                          Expanded(
-                            // Shrinks as a whole on a tight window, so that no
-                            // label is ever cut off.
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: showName
-                                  ? Alignment.center
-                                  : Alignment.centerLeft,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  for (var i = 0; i < destinations.length; i++)
-                                    _NavLink(
-                                      destination: destinations[i],
-                                      selected: i == currentIndex,
-                                      showIcon: showIcons,
-                                      onTap: () => onDestinationSelected(i),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Obx(() {
-                            final shell = ensureDesktopShellController();
-                            final inline = shell.inlineSearchEnabled.value;
-                            final hint = shell.searchHint.value;
-                            if (inline) {
-                              if (!searchInBar) return const SizedBox.shrink();
-                              return SizedBox(
-                                width: 210,
-                                child: _SearchField(
-                                  controller: shell.searchController,
-                                  hint: hint.isEmpty ? l10n.searchHint : hint,
-                                  onDark: true,
-                                ),
-                              );
-                            }
-                            if (onSearch == null) {
-                              return const SizedBox.shrink();
-                            }
-                            return IconButton(
-                              onPressed: onSearch,
-                              tooltip: l10n.searchHint,
-                              icon: const Icon(Icons.search_rounded),
-                              color: Colors.white,
-                            );
-                          }),
-                          const SizedBox(width: 12),
-                          Tooltip(
-                            message: userLabel,
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => onDestinationSelected(
-                                destinations.length - 1,
-                              ),
-                              child: CircleAvatar(
-                                radius: 18,
-                                backgroundColor: DesktopTheme.gold,
-                                child: Text(
-                                  initials,
-                                  style: t.body(
-                                    13,
-                                    color: const Color(0xFF2A1608),
-                                    weight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ),
-                  ),
+                    // Pages with their own search box do not need this one.
+                    Obx(() {
+                      final inline = ensureDesktopShellController()
+                          .inlineSearchEnabled
+                          .value;
+                      if (inline || onSearch == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return _MenuItem(
+                        icon: Icons.search_rounded,
+                        label: l10n.searchHint,
+                        selected: false,
+                        wide: wide,
+                        onTap: onSearch!,
+                      );
+                    }),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                      child: Material(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => onDestinationSelected(
+                            destinations.length - 1,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: wide
+                                ? Row(
+                                    children: [
+                                      avatar,
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          userLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: t.body(
+                                            13,
+                                            color: Colors.white,
+                                            weight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Tooltip(message: userLabel, child: avatar),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          Obx(() {
-            final shell = ensureDesktopShellController();
-            final inline = shell.inlineSearchEnabled.value;
-            final hint = shell.searchHint.value;
-            final title = (shell.detailTitle.value ?? '').trim();
-            final Widget row;
-            if (title.isNotEmpty) {
-              row = Row(
-                children: [
-                  IconButton(
-                    onPressed: shell.goBackFromDetail,
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip:
-                        MaterialLocalizations.of(context).backButtonTooltip,
-                    color: t.accent,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.serif(22),
+          Expanded(
+            child: Column(
+              children: [
+                // Back button and title of an open course, or the page search.
+                Obx(() {
+                  final shell = ensureDesktopShellController();
+                  final inline = shell.inlineSearchEnabled.value;
+                  final hint = shell.searchHint.value;
+                  final title = (shell.detailTitle.value ?? '').trim();
+                  final Widget row;
+                  if (title.isNotEmpty) {
+                    row = Row(
+                      children: [
+                        IconButton(
+                          onPressed: shell.goBackFromDetail,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          color: t.accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.serif(22),
+                          ),
+                        ),
+                      ],
+                    );
+                  } else if (inline) {
+                    row = Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox(
+                        width: 360,
+                        child: _SearchField(
+                          controller: shell.searchController,
+                          hint: hint.isEmpty ? l10n.searchHint : hint,
+                        ),
+                      ),
+                    );
+                  } else {
+                    return const SizedBox.shrink();
+                  }
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: DesktopTheme.maxWidth,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          DesktopTheme.gutter,
+                          18,
+                          DesktopTheme.gutter,
+                          0,
+                        ),
+                        child: row,
+                      ),
                     ),
-                  ),
-                ],
-              );
-            } else if (inline && !searchInBar) {
-              row = Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  width: 360,
-                  child: _SearchField(
-                    controller: shell.searchController,
-                    hint: hint.isEmpty ? l10n.searchHint : hint,
-                    onDark: false,
-                  ),
-                ),
-              );
-            } else {
-              return const SizedBox.shrink();
-            }
-            return Center(
-              child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxWidth: DesktopTheme.maxWidth),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    DesktopTheme.gutter,
-                    14,
-                    DesktopTheme.gutter,
-                    0,
-                  ),
-                  child: row,
-                ),
-              ),
-            );
-          }),
-          Expanded(child: child),
+                  );
+                }),
+                Expanded(child: child),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _NavLink extends StatelessWidget {
-  const _NavLink({
-    required this.destination,
+class _MenuItem extends StatelessWidget {
+  const _MenuItem({
+    required this.icon,
+    required this.label,
     required this.selected,
-    required this.showIcon,
+    required this.wide,
     required this.onTap,
   });
 
-  final DesktopNavDestination destination;
+  final IconData icon;
+  final String label;
   final bool selected;
-  final bool showIcon;
+  final bool wide;
   final VoidCallback onTap;
 
   @override
@@ -263,37 +274,44 @@ class _NavLink extends StatelessWidget {
     final t = DesktopTheme.of(context);
     final colour =
         selected ? DesktopTheme.gold : Colors.white.withValues(alpha: 0.82);
+    final glyph = Icon(icon, size: wide ? 20 : 22, color: colour);
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: t.body(
+        wide ? 14.5 : 10.5,
+        color: colour,
+        weight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+    );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: EdgeInsets.symmetric(horizontal: wide ? 14 : 8, vertical: 3),
       child: Material(
         color: selected
-            ? Colors.white.withValues(alpha: 0.10)
+            ? Colors.white.withValues(alpha: 0.11)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (showIcon) ...[
-                  Icon(destination.icon, size: 18, color: colour),
-                  const SizedBox(width: 7),
-                ],
-                Text(
-                  destination.label,
-                  maxLines: 1,
-                  style: t.body(
-                    14,
-                    color: colour,
-                    weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ],
+            padding: EdgeInsets.symmetric(
+              horizontal: wide ? 16 : 2,
+              vertical: wide ? 13 : 10,
             ),
+            child: wide
+                ? Row(
+                    children: [
+                      glyph,
+                      const SizedBox(width: 14),
+                      Expanded(child: text),
+                    ],
+                  )
+                : Column(
+                    children: [glyph, const SizedBox(height: 4), text],
+                  ),
           ),
         ),
       ),
@@ -302,47 +320,36 @@ class _NavLink extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.controller,
-    required this.hint,
-    required this.onDark,
-  });
+  const _SearchField({required this.controller, required this.hint});
 
   final TextEditingController controller;
   final String hint;
 
-  /// True inside the top bar, false on the page.
-  final bool onDark;
-
   @override
   Widget build(BuildContext context) {
     final t = DesktopTheme.of(context);
-    final text = onDark ? Colors.white : t.ink;
-    final faded = onDark ? Colors.white.withValues(alpha: 0.65) : t.muted;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(999),
-      borderSide: BorderSide(
-        color: onDark ? Colors.transparent : t.line,
-      ),
+      borderSide: BorderSide(color: t.line),
     );
 
     return TextField(
       controller: controller,
-      style: t.body(14, color: text),
-      cursorColor: onDark ? DesktopTheme.gold : t.accent,
+      style: t.body(14),
+      cursorColor: t.accent,
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: onDark ? Colors.white.withValues(alpha: 0.12) : t.surface,
+        fillColor: t.surface,
         hintText: hint,
-        hintStyle: t.body(14, color: faded),
-        prefixIcon: Icon(Icons.search_rounded, size: 19, color: faded),
+        hintStyle: t.body(14, color: t.muted),
+        prefixIcon: Icon(Icons.search_rounded, size: 19, color: t.muted),
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
             if (value.text.isEmpty) return const SizedBox.shrink();
             return IconButton(
-              icon: Icon(Icons.clear_rounded, size: 18, color: faded),
+              icon: Icon(Icons.clear_rounded, size: 18, color: t.muted),
               onPressed: controller.clear,
               tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
             );
