@@ -43,6 +43,8 @@ class AppLocalizations {
       // Auth
       'login': 'Login',
       'enrolled': 'Enrolled',
+      'continue_learning': 'Continue learning',
+      'open_course': 'Open the course',
       'sign_in_to_your_account': 'Sign in to your Account',
       'sign_in_to_your_n_account': 'Sign in to your\nAccount',
       'account_help':
@@ -392,6 +394,8 @@ class AppLocalizations {
       // Auth
       'login': 'Connexion',
       'enrolled': 'Inscrit',
+      'continue_learning': 'Poursuivre l’apprentissage',
+      'open_course': 'Ouvrir le cours',
       'sign_in_to_your_account': 'Connectez-vous à votre compte',
       'sign_in_to_your_n_account': 'Connectez-vous à votre\nCompte',
       'account_help':
@@ -614,7 +618,7 @@ class AppLocalizations {
       'not_available': 'Non disponible',
       'locked': 'Verrouillé',
       'good_morning': 'Bonjour',
-      'good_afternoon': 'Bon apres-midi',
+      'good_afternoon': 'Bon après-midi',
       'good_evening': 'Bonsoir',
       'verse_of_the_day': 'Verset du jour',
       'verse_unavailable': 'Impossible de charger le verset du jour.',
@@ -776,6 +780,8 @@ class AppLocalizations {
   // Auth
   String get login => translate('login');
   String get enrolled => translate('enrolled');
+  String get continueLearning => translate('continue_learning');
+  String get openCourse => translate('open_course');
   String get signInToYourAccount => translate('sign_in_to_your_account');
   String get signInToYourNAccount => translate('sign_in_to_your_n_account');
   String get accountHelp => translate('account_help');

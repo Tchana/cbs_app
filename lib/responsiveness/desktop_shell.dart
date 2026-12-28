@@ -1,11 +1,9 @@
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
+import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/services/auth_service.dart';
-import 'package:center_for_biblical_studies/utils/app_colors.dart';
-import 'package:center_for_biblical_studies/utils/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 
 class DesktopNavDestination {
   const DesktopNavDestination({
@@ -17,7 +15,8 @@ class DesktopNavDestination {
   final String label;
 }
 
-/// School-platform shell: university sidebar, academic top bar, ivory canvas.
+/// Desktop and web frame: a top bar with the school's name and the sections,
+/// and the page underneath.
 class DesktopShell extends StatelessWidget {
   const DesktopShell({
     super.key,
@@ -50,12 +49,11 @@ class DesktopShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n =
         AppLocalizations.of(context) ?? AppLocalizations(const Locale('fr'));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final t = DesktopTheme.of(context);
     final width = MediaQuery.sizeOf(context).width;
-    final extended = width >= 1180;
-    final title = destinations[currentIndex].label;
-    final date = DateFormat.yMMMMEEEEd(l10n.locale.languageCode)
-        .format(DateTime.now());
+    final showName = width >= 1120;
+    final showIcons = width >= 960;
+    final searchInBar = width >= 1280;
     final userLabel = _userLabel();
     final initials = userLabel.isEmpty
         ? 'S'
@@ -66,458 +64,236 @@ class DesktopShell extends StatelessWidget {
             .map((p) => p[0].toUpperCase())
             .join();
 
-    final railBg = isDark ? const Color(0xFF140C06) : CbsColors.primaryBrown;
-    final canvasBg = isDark ? CbsColors.darkBg : const Color(0xFFF4EFE6);
-
     return Scaffold(
-      backgroundColor: canvasBg,
-      body: Row(
+      backgroundColor: t.canvas,
+      body: Column(
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: extended ? 268 : 92,
-            decoration: BoxDecoration(
-              color: railBg,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 22,
-                  offset: const Offset(6, 0),
-                ),
-              ],
-            ),
+          Material(
+            color: t.bar,
+            elevation: 3,
             child: SafeArea(
-              right: false,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      extended ? 18 : 12,
-                      22,
-                      extended ? 18 : 12,
-                      18,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: CbsColors.brandGold.withValues(alpha: 0.55),
-                            ),
-                          ),
-                          child: Image.asset(
+              bottom: false,
+              child: SizedBox(
+                height: 68,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(maxWidth: DesktopTheme.maxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: width >= 1000 ? DesktopTheme.gutter : 16,
+                      ),
+                      child: Row(
+                        children: [
+                          Image.asset(
                             'assets/images/cbs_emblem.png',
+                            width: 40,
+                            height: 40,
                             errorBuilder: (_, __, ___) => const Icon(
                               Icons.menu_book_rounded,
-                              color: CbsColors.brandGold,
+                              color: DesktopTheme.gold,
                             ),
                           ),
-                        ),
-                        if (extended) ...[
-                          const SizedBox(width: 12),
+                          if (showName) ...[
+                            const SizedBox(width: 12),
+                            Text(
+                              l10n.appName,
+                              style: t.serif(16, color: Colors.white),
+                            ),
+                          ],
+                          const SizedBox(width: 24),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.appName,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: smallStyle18.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13,
-                                    height: 1.2,
+                            // Shrinks as a whole on a tight window, so that no
+                            // label is ever cut off.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: showName
+                                  ? Alignment.center
+                                  : Alignment.centerLeft,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < destinations.length; i++)
+                                    _NavLink(
+                                      destination: destinations[i],
+                                      selected: i == currentIndex,
+                                      showIcon: showIcons,
+                                      onTap: () => onDestinationSelected(i),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Obx(() {
+                            final shell = ensureDesktopShellController();
+                            final inline = shell.inlineSearchEnabled.value;
+                            final hint = shell.searchHint.value;
+                            if (inline) {
+                              if (!searchInBar) return const SizedBox.shrink();
+                              return SizedBox(
+                                width: 210,
+                                child: _SearchField(
+                                  controller: shell.searchController,
+                                  hint: hint.isEmpty ? l10n.searchHint : hint,
+                                  onDark: true,
+                                ),
+                              );
+                            }
+                            if (onSearch == null) {
+                              return const SizedBox.shrink();
+                            }
+                            return IconButton(
+                              onPressed: onSearch,
+                              tooltip: l10n.searchHint,
+                              icon: const Icon(Icons.search_rounded),
+                              color: Colors.white,
+                            );
+                          }),
+                          const SizedBox(width: 12),
+                          Tooltip(
+                            message: userLabel,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => onDestinationSelected(
+                                destinations.length - 1,
+                              ),
+                              child: CircleAvatar(
+                                radius: 18,
+                                backgroundColor: DesktopTheme.gold,
+                                child: Text(
+                                  initials,
+                                  style: t.body(
+                                    13,
+                                    color: const Color(0xFF2A1608),
+                                    weight: FontWeight.w800,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  l10n.defaultStudentName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: smallStyle18.copyWith(
-                                    color: CbsColors.brandGold,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Divider(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      height: 1,
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-                      itemCount: destinations.length,
-                      itemBuilder: (context, index) {
-                        final dest = destinations[index];
-                        final selected = index == currentIndex;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Material(
-                            color: selected
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () => onDestinationSelected(index),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border(
-                                    left: BorderSide(
-                                      width: 3,
-                                      color: selected
-                                          ? CbsColors.brandGold
-                                          : Colors.transparent,
-                                    ),
-                                  ),
-                                ),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: extended ? 12 : 0,
-                                  vertical: 12,
-                                ),
-                                child: extended
-                                    ? Row(
-                                        children: [
-                                          Icon(
-                                            dest.icon,
-                                            size: 20,
-                                            color: selected
-                                                ? CbsColors.brandGold
-                                                : Colors.white
-                                                    .withValues(alpha: 0.82),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Text(
-                                              dest.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: smallStyle18.copyWith(
-                                                color: selected
-                                                    ? Colors.white
-                                                    : Colors.white
-                                                        .withValues(alpha: 0.8),
-                                                fontWeight: selected
-                                                    ? FontWeight.w800
-                                                    : FontWeight.w600,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      )
-                                    : Column(
-                                        children: [
-                                          Icon(
-                                            dest.icon,
-                                            size: 22,
-                                            color: selected
-                                                ? CbsColors.brandGold
-                                                : Colors.white
-                                                    .withValues(alpha: 0.82),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            dest.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: selected
-                                                  ? FontWeight.w800
-                                                  : FontWeight.w600,
-                                              color: selected
-                                                  ? CbsColors.brandGold
-                                                  : Colors.white
-                                                      .withValues(alpha: 0.8),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  if (extended)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 16,
-                              backgroundColor: CbsColors.brandGold,
-                              child: Text(
-                                initials,
-                                style: const TextStyle(
-                                  color: Color(0xFF2C1A08),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                userLabel.isEmpty
-                                    ? l10n.defaultStudentName
-                                    : userLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: smallStyle18.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
           ),
-          Expanded(
-            child: Column(
-              children: [
-                Container(
-                  height: 72,
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  decoration: BoxDecoration(
-                    color: isDark ? CbsColors.darkSurface : Colors.white,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? CbsColors.darkBorder
-                            : CbsColors.creamDark,
-                      ),
+          Obx(() {
+            final shell = ensureDesktopShellController();
+            final inline = shell.inlineSearchEnabled.value;
+            final hint = shell.searchHint.value;
+            final title = (shell.detailTitle.value ?? '').trim();
+            final Widget row;
+            if (title.isNotEmpty) {
+              row = Row(
+                children: [
+                  IconButton(
+                    onPressed: shell.goBackFromDetail,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                    color: t.accent,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.serif(22),
                     ),
                   ),
-                  child: Obx(() {
-                    final shell = ensureDesktopShellController();
-                    final inlineSearch = shell.inlineSearchEnabled.value;
-                    final detailTitle = shell.detailTitle.value;
-                    final hasDetail = (detailTitle ?? '').trim().isNotEmpty;
-
-                    return Row(
-                      children: [
-                        if (hasDetail) ...[
-                          IconButton(
-                            onPressed: shell.goBackFromDetail,
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            tooltip: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
-                            color: isDark
-                                ? CbsColors.brandGold
-                                : CbsColors.primaryBrown,
-                          ),
-                          Expanded(
-                            child: Text(
-                              detailTitle!.trim(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: smallStyle18.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: isDark
-                                    ? CbsColors.darkTextPrimary
-                                    : CbsColors.primaryBrown,
-                              ),
-                            ),
-                          ),
-                        ] else if (inlineSearch)
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 480),
-                                child: _InlineSearchField(
-                                  controller: shell.searchController,
-                                  hint: shell.searchHint.value.isNotEmpty
-                                      ? shell.searchHint.value
-                                      : l10n.searchHint,
-                                  isDark: isDark,
-                                ),
-                              ),
-                            ),
-                          )
-                        else if (currentIndex == 0 && onSearch != null)
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 440),
-                                child: _TopSearchField(
-                                  hint: l10n.searchHint,
-                                  isDark: isDark,
-                                  onTap: onSearch!,
-                                ),
-                              ),
-                            ),
-                          )
-                        else ...[
-                          Icon(
-                            destinations[currentIndex].icon,
-                            color: isDark
-                                ? CbsColors.brandGold
-                                : CbsColors.primaryBrown,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            title,
-                            style: smallStyle18.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: isDark
-                                  ? CbsColors.darkTextPrimary
-                                  : CbsColors.primaryBrown,
-                            ),
-                          ),
-                          const Spacer(),
-                        ],
-                        if (inlineSearch ||
-                            (currentIndex == 0 && onSearch != null))
-                          const SizedBox(width: 16),
-                      Text(
-                        date,
-                        style: smallStyle18.copyWith(
-                          fontSize: 13,
-                          color: isDark
-                              ? CbsColors.darkTextSecondary
-                              : CbsColors.hintColor,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                        CircleAvatar(
-                          radius: 16,
-                          backgroundColor: isDark
-                              ? CbsColors.brandGold.withValues(alpha: 0.2)
-                              : CbsColors.goldPale,
-                          child: Text(
-                            initials,
-                            style: TextStyle(
-                              color: isDark
-                                  ? CbsColors.brandGold
-                                  : CbsColors.primaryBrown,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }),
-                ),
-                Expanded(
-                  child: ColoredBox(
-                    color: canvasBg,
-                    child: child,
+                ],
+              );
+            } else if (inline && !searchInBar) {
+              row = Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 360,
+                  child: _SearchField(
+                    controller: shell.searchController,
+                    hint: hint.isEmpty ? l10n.searchHint : hint,
+                    onDark: false,
                   ),
                 ),
-              ],
-            ),
-          ),
+              );
+            } else {
+              return const SizedBox.shrink();
+            }
+            return Center(
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: DesktopTheme.maxWidth),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    DesktopTheme.gutter,
+                    14,
+                    DesktopTheme.gutter,
+                    0,
+                  ),
+                  child: row,
+                ),
+              ),
+            );
+          }),
+          Expanded(child: child),
         ],
       ),
     );
   }
 }
 
-class _InlineSearchField extends StatelessWidget {
-  const _InlineSearchField({
-    required this.controller,
-    required this.hint,
-    required this.isDark,
+class _NavLink extends StatelessWidget {
+  const _NavLink({
+    required this.destination,
+    required this.selected,
+    required this.showIcon,
+    required this.onTap,
   });
 
-  final TextEditingController controller;
-  final String hint;
-  final bool isDark;
+  final DesktopNavDestination destination;
+  final bool selected;
+  final bool showIcon;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      style: smallStyle18.copyWith(
-        fontSize: 14,
-        color: isDark ? CbsColors.darkTextPrimary : CbsColors.primaryBrown,
-      ),
-      cursorColor: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: isDark ? CbsColors.darkBg : const Color(0xFFF4EFE6),
-        hintText: hint,
-        hintStyle: smallStyle18.copyWith(
-          fontSize: 14,
-          color: isDark ? CbsColors.darkTextSecondary : CbsColors.hintColor,
-        ),
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          size: 20,
-          color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-        ),
-        suffixIcon: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (context, value, _) {
-            if (value.text.isEmpty) return const SizedBox.shrink();
-            return IconButton(
-              icon: Icon(
-                Icons.clear_rounded,
-                size: 18,
-                color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-              ),
-              onPressed: controller.clear,
-              tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
-            );
-          },
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(
-            color: isDark
-                ? CbsColors.brandGold.withValues(alpha: 0.45)
-                : CbsColors.primaryBrown.withValues(alpha: 0.35),
+    final t = DesktopTheme.of(context);
+    final colour =
+        selected ? DesktopTheme.gold : Colors.white.withValues(alpha: 0.82);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Material(
+        color: selected
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showIcon) ...[
+                  Icon(destination.icon, size: 18, color: colour),
+                  const SizedBox(width: 7),
+                ],
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  style: t.body(
+                    14,
+                    color: colour,
+                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -525,48 +301,59 @@ class _InlineSearchField extends StatelessWidget {
   }
 }
 
-class _TopSearchField extends StatelessWidget {
-  const _TopSearchField({
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
     required this.hint,
-    required this.isDark,
-    required this.onTap,
+    required this.onDark,
   });
 
+  final TextEditingController controller;
   final String hint;
-  final bool isDark;
-  final VoidCallback onTap;
+
+  /// True inside the top bar, false on the page.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: isDark ? CbsColors.darkBg : const Color(0xFFF4EFE6),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                Icons.search_rounded,
-                size: 20,
-                color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  hint,
-                  style: smallStyle18.copyWith(
-                    fontSize: 14,
-                    color: isDark
-                        ? CbsColors.darkTextSecondary
-                        : CbsColors.hintColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    final t = DesktopTheme.of(context);
+    final text = onDark ? Colors.white : t.ink;
+    final faded = onDark ? Colors.white.withValues(alpha: 0.65) : t.muted;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(999),
+      borderSide: BorderSide(
+        color: onDark ? Colors.transparent : t.line,
+      ),
+    );
+
+    return TextField(
+      controller: controller,
+      style: t.body(14, color: text),
+      cursorColor: onDark ? DesktopTheme.gold : t.accent,
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: onDark ? Colors.white.withValues(alpha: 0.12) : t.surface,
+        hintText: hint,
+        hintStyle: t.body(14, color: faded),
+        prefixIcon: Icon(Icons.search_rounded, size: 19, color: faded),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) {
+            if (value.text.isEmpty) return const SizedBox.shrink();
+            return IconButton(
+              icon: Icon(Icons.clear_rounded, size: 18, color: faded),
+              onPressed: controller.clear,
+              tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+            );
+          },
+        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border.copyWith(
+          borderSide: const BorderSide(color: DesktopTheme.gold),
         ),
       ),
     );

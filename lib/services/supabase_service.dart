@@ -125,7 +125,10 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
 
   static const _courseSelect =
-      '*, teacher:profiles(*), overview_videos:course_overview_videos(*), '
+      // courses also reaches profiles through student_course_progress, so the
+      // relationship has to be named or the whole query is rejected.
+      '*, teacher:profiles!courses_teacher_id_fkey(*), '
+      'overview_videos:course_overview_videos(*), '
       'lessons:lessons(*, resources:lesson_resources(*))';
 
   Future<List<CourseData>> fetchCourses() async {

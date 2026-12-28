@@ -9,9 +9,9 @@ import 'package:center_for_biblical_studies/services/book_reading_progress_servi
 import 'package:center_for_biblical_studies/services/recent_access_service.dart';
 import 'package:center_for_biblical_studies/shared/book_item.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
-import 'package:center_for_biblical_studies/responsiveness/desktop_campus_ui.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
+import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/utils/app_colors.dart';
 import 'package:center_for_biblical_studies/utils/app_sizes.dart';
 import 'package:center_for_biblical_studies/utils/text_styles.dart';
@@ -33,14 +33,6 @@ SliverGridDelegate _libraryBookGridDelegate(BuildContext context) {
     crossAxisSpacing: 12,
     childAspectRatio: Adaptive.bookAspectRatio(context),
   );
-}
-
-int _desktopLibraryColumns(BuildContext context) {
-  final width = MediaQuery.sizeOf(context).width;
-  if (width >= 1400) return 5;
-  if (width >= 1100) return 4;
-  if (width >= 860) return 3;
-  return 2;
 }
 
 class LibraryPage extends StatefulWidget {
@@ -252,106 +244,96 @@ class _LibraryPageState extends State<LibraryPage>
     AppLocalizations l10n,
     bool isDark,
   ) {
-    final allBooks = dataController.books.toList();
+    final t = DesktopTheme.of(context);
     final filtered = _filterBooks(
-      books: allBooks,
+      books: dataController.books.toList(),
       query: _shell.searchQuery.value,
       category: _desktopCategoryFilter,
     );
-    final categoryCount = allBooks.map((b) => b.category).whereType<BookType>().toSet().length;
-    final bibleCount =
-        allBooks.where((b) => b.category == BookType.bible).length;
-    final commentaryCount =
-        allBooks.where((b) => b.category == BookType.commentary).length;
+    final reading = _continueReading;
+
+    Widget chip(String label, BookType? value) {
+      final selected = _desktopCategoryFilter == value;
+      return ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => setState(() => _desktopCategoryFilter = value),
+        labelStyle: t.body(
+          13,
+          color: selected ? t.onAccent : t.ink,
+          weight: FontWeight.w600,
+        ),
+        selectedColor: t.accent,
+        backgroundColor: t.surface,
+        side: BorderSide(color: selected ? t.accent : t.line),
+        shape: const StadiumBorder(),
+      );
+    }
 
     return DesktopPageFrame(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: const EdgeInsets.symmetric(horizontal: DesktopTheme.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final columns = width >= 1100 ? 4 : 2;
-              return GridView.count(
-                crossAxisCount: columns,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: columns == 4 ? 2.9 : 2.5,
-                children: [
-                  CampusStatTile(
-                    label: l10n.libraryStatTotalBooks,
-                    value: '${allBooks.length}',
-                    icon: Icons.menu_book_rounded,
-                  ),
-                  CampusStatTile(
-                    label: l10n.libraryStatCategories,
-                    value: '$categoryCount',
-                    icon: Icons.category_rounded,
-                  ),
-                  CampusStatTile(
-                    label: l10n.tabBibles,
-                    value: '$bibleCount',
-                    icon: Icons.auto_stories_rounded,
-                  ),
-                  CampusStatTile(
-                    label: l10n.categoryCommentary,
-                    value: '$commentaryCount',
-                    icon: Icons.library_books_rounded,
-                  ),
-                ],
-              );
-            },
-          ),
-          gapH16,
-          Expanded(
-            child: CampusCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _DesktopLibraryToolbar(
-                    l10n: l10n,
-                    isDark: isDark,
-                    categories: _categories,
-                    selectedCategory: _desktopCategoryFilter,
-                    bookCount: filtered.length,
-                    continueReading: _continueReading,
-                    onContinueReadingTap: _continueReading == null
-                        ? null
-                        : () => _openBook(_continueReading!.book, l10n),
-                    onCategoryChanged: (value) {
-                      setState(() => _desktopCategoryFilter = value);
-                    },
-                    onRefresh: fetchData,
-                  ),
-                  Expanded(
-                    child: filtered.isEmpty
-                        ? _buildEmptyState(l10n)
-                        : GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: _desktopLibraryColumns(context),
-                              mainAxisSpacing: 16,
-                              crossAxisSpacing: 16,
-                              childAspectRatio: 0.62,
-                            ),
-                            itemCount: filtered.length,
-                            itemBuilder: (_, index) => _LibraryDesktopBookCard(
-                              book: filtered[index],
-                              l10n: l10n,
-                              isDark: isDark,
-                              onPressed: () =>
-                                  _openBook(filtered[index], l10n),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 26),
+          DesktopSectionHeader(
+            l10n.library,
+            large: true,
+            detail: '${filtered.length}',
+            trailing: IconButton(
+              onPressed: fetchData,
+              tooltip: l10n.refresh,
+              icon: const Icon(Icons.refresh_rounded),
+              color: t.accent,
             ),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              chip(l10n.libraryAllCategories, null),
+              for (final c in _categories)
+                chip(l10n.bookCategoryLabel(c.name), c),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (reading != null) ...[
+            _DesktopContinueReading(
+              entry: reading,
+              l10n: l10n,
+              onTap: () => _openBook(reading.book, l10n),
+            ),
+            const SizedBox(height: 16),
+          ],
+          Expanded(
+            child: filtered.isEmpty
+                ? _buildEmptyState(l10n)
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 22.0;
+                      final columns =
+                          ((constraints.maxWidth + gap) / (190 + gap)).ceil();
+                      final width =
+                          (constraints.maxWidth - gap * (columns - 1)) /
+                              columns;
+                      return GridView.builder(
+                        padding: const EdgeInsets.only(top: 6, bottom: 32),
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 26,
+                          crossAxisSpacing: gap,
+                          mainAxisExtent: width * 1.5 + 74,
+                        ),
+                        itemCount: filtered.length,
+                        itemBuilder: (_, index) => BookTile(
+                          book: filtered[index],
+                          onTap: () => _openBook(filtered[index], l10n),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -670,471 +652,65 @@ class _LibraryPageState extends State<LibraryPage>
   SupabaseService get apiService => widget.apiService;
 }
 
-class _DesktopLibraryToolbar extends StatelessWidget {
-  const _DesktopLibraryToolbar({
-    required this.l10n,
-    required this.isDark,
-    required this.categories,
-    required this.selectedCategory,
-    required this.bookCount,
-    required this.onCategoryChanged,
-    required this.onRefresh,
-    this.continueReading,
-    this.onContinueReadingTap,
-  });
-
-  final AppLocalizations l10n;
-  final bool isDark;
-  final List<BookType> categories;
-  final BookType? selectedCategory;
-  final int bookCount;
-  final ValueChanged<BookType?> onCategoryChanged;
-  final VoidCallback onRefresh;
-  final ContinueReadingEntry? continueReading;
-  final VoidCallback? onContinueReadingTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = isDark
-        ? CbsColors.darkBorder.withValues(alpha: 0.9)
-        : CbsColors.creamDark;
-    final fieldFill =
-        isDark ? CbsColors.darkBg : const Color(0xFFF4EFE6);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: borderColor)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final narrow = constraints.maxWidth < 560;
-          final categoryFilter = ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: narrow ? double.infinity : 220),
-            child: Container(
-              width: narrow ? double.infinity : null,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: fieldFill,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: borderColor),
-              ),
-              child: DropdownButton<BookType?>(
-                value: selectedCategory,
-                isExpanded: true,
-                underline: const SizedBox.shrink(),
-                borderRadius: BorderRadius.circular(10),
-                dropdownColor: isDark ? CbsColors.darkSurface : Colors.white,
-                style: smallStyle18.copyWith(
-                  fontSize: 13,
-                  color: isDark
-                      ? CbsColors.darkTextPrimary
-                      : CbsColors.primaryBrown,
-                ),
-                items: [
-                  DropdownMenuItem<BookType?>(
-                    value: null,
-                    child: Text(l10n.libraryAllCategories),
-                  ),
-                  ...categories.map(
-                    (category) => DropdownMenuItem<BookType?>(
-                      value: category,
-                      child: Text(l10n.bookCategoryLabel(category.name)),
-                    ),
-                  ),
-                ],
-                onChanged: onCategoryChanged,
-              ),
-            ),
-          );
-
-          final actions = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.libraryBooksCount(bookCount),
-                style: smallStyle18.copyWith(
-                  fontSize: 13,
-                  color: isDark
-                      ? CbsColors.darkTextSecondary
-                      : CbsColors.hintColor,
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: l10n.refresh,
-                onPressed: onRefresh,
-                icon: Icon(
-                  Icons.refresh_rounded,
-                  color:
-                      isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-                ),
-              ),
-            ],
-          );
-
-          final continueReadingChip = continueReading == null ||
-                  onContinueReadingTap == null
-              ? null
-              : _DesktopContinueReadingChip(
-                  entry: continueReading!,
-                  l10n: l10n,
-                  isDark: isDark,
-                  onTap: onContinueReadingTap!,
-                );
-
-          if (narrow) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                categoryFilter,
-                if (continueReadingChip != null) ...[
-                  const SizedBox(height: 12),
-                  continueReadingChip,
-                ],
-                const SizedBox(height: 12),
-                Align(alignment: Alignment.centerRight, child: actions),
-              ],
-            );
-          }
-
-          return Row(
-            children: [
-              categoryFilter,
-              if (continueReadingChip != null) ...[
-                const SizedBox(width: 12),
-                Expanded(child: continueReadingChip),
-              ] else
-                const Spacer(),
-              const SizedBox(width: 12),
-              actions,
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _DesktopContinueReadingChip extends StatelessWidget {
-  const _DesktopContinueReadingChip({
+class _DesktopContinueReading extends StatelessWidget {
+  const _DesktopContinueReading({
     required this.entry,
     required this.l10n,
-    required this.isDark,
     required this.onTap,
   });
 
   final ContinueReadingEntry entry;
   final AppLocalizations l10n;
-  final bool isDark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final book = entry.book;
-    final title = (book.title ?? '').trim();
-    final progress = entry.progress.clamp(0.0, 1.0);
-    final hasCover = (book.bookCover ?? '').trim().isNotEmpty;
-    final borderColor = isDark
-        ? CbsColors.goldDeep.withValues(alpha: 0.55)
-        : CbsColors.primaryBrown.withValues(alpha: 0.18);
-    final fillColor =
-        isDark ? CbsColors.darkBg : const Color(0xFFF4EFE6);
-    final titleColor =
-        isDark ? CbsColors.darkTextPrimary : CbsColors.primaryDark[800];
+    final t = DesktopTheme.of(context);
+    final title = (entry.book.title ?? '').trim();
 
     return Material(
-      color: Colors.transparent,
+      color: t.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: t.line),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: fillColor,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: borderColor),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? CbsColors.darkSurface
-                      : CbsColors.primaryBrown.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(6),
+              Icon(Icons.bookmark_rounded, color: t.accent),
+              const SizedBox(width: 14),
+              Text(
+                l10n.continueReading,
+                style: t.body(13, color: t.muted, weight: FontWeight.w600),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title.isEmpty ? l10n.dash : title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.serif(16),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: hasCover
-                    ? Image.network(
-                        book.bookCover!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _coverFallback(),
-                      )
-                    : _coverFallback(),
+              ),
+              const SizedBox(width: 14),
+              SizedBox(
+                width: 160,
+                child: LinearProgressIndicator(
+                  value: entry.progress.clamp(0.0, 1.0),
+                  minHeight: 5,
+                  borderRadius: BorderRadius.circular(999),
+                  backgroundColor: t.line,
+                  color: t.accent,
+                ),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.continueReading,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: verySmallStyle10.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? CbsColors.brandGold
-                            : CbsColors.primaryBrown,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      title.isEmpty ? l10n.dash : title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: verySmallStyle12.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 4,
-                        backgroundColor: isDark
-                            ? CbsColors.darkProgressBg
-                            : CbsColors.primaryBrown.withValues(alpha: 0.15),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          isDark
-                              ? CbsColors.brandGold
-                              : CbsColors.primaryBrown,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: isDark ? CbsColors.brandGold : CbsColors.primaryBrown,
-              ),
+              Icon(Icons.chevron_right_rounded, color: t.accent),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _coverFallback() {
-    return Center(
-      child: Icon(
-        Icons.menu_book_rounded,
-        size: 16,
-        color: CbsColors.primaryBrown.withValues(alpha: 0.55),
-      ),
-    );
-  }
-}
-
-class _LibraryDesktopBookCard extends StatelessWidget {
-  const _LibraryDesktopBookCard({
-    required this.book,
-    required this.l10n,
-    required this.isDark,
-    required this.onPressed,
-  });
-
-  final LibraryData book;
-  final AppLocalizations l10n;
-  final bool isDark;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = (book.title ?? '').trim();
-    final author = (book.author ?? '').trim();
-    final hasCover = (book.bookCover ?? '').trim().isNotEmpty;
-    final category = book.category;
-    final languageLabel = bookLanguageBadgeLabel(book.language, l10n);
-    final cardColor = isDark ? CbsColors.darkElevated : const Color(0xFFFBF7F1);
-    final borderColor = isDark
-        ? CbsColors.darkBorder.withValues(alpha: 0.9)
-        : CbsColors.primaryBrown.withValues(alpha: 0.16);
-    final titleColor =
-        isDark ? CbsColors.darkTextPrimary : const Color(0xFF2A1608);
-    final subtitleColor =
-        isDark ? CbsColors.darkTextSecondary : CbsColors.hintColor;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(14),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                  child: AspectRatio(
-                    aspectRatio: 5 / 7,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? CbsColors.darkSurface
-                            : CbsColors.primaryBrown.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: borderColor.withValues(alpha: 0.8),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: hasCover
-                          ? Image.network(
-                              book.bookCover!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _coverFallback(),
-                            )
-                          : _coverFallback(),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title.isEmpty ? l10n.dash : title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: smallStyle18.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        height: 1.25,
-                        color: titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      author.isEmpty
-                          ? l10n.authorUnknown
-                          : l10n.authorPrefix(author),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: smallStyle18.copyWith(
-                        fontSize: 11,
-                        color: subtitleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (category != null)
-                          _BookMetaChip(
-                            label: l10n.bookCategoryLabel(category.name),
-                            isDark: isDark,
-                          ),
-                        if (languageLabel != null)
-                          _BookMetaChip(
-                            label: languageLabel,
-                            isDark: isDark,
-                            accent: true,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _coverFallback() {
-    return Center(
-      child: Icon(
-        Icons.menu_book_rounded,
-        size: 32,
-        color: CbsColors.brandGold.withValues(alpha: 0.7),
-      ),
-    );
-  }
-}
-
-class _BookMetaChip extends StatelessWidget {
-  const _BookMetaChip({
-    required this.label,
-    required this.isDark,
-    this.accent = false,
-  });
-
-  final String label;
-  final bool isDark;
-  final bool accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: accent
-            ? (isDark
-                ? CbsColors.brandGold.withValues(alpha: 0.16)
-                : CbsColors.goldPale)
-            : (isDark
-                ? CbsColors.darkSurface
-                : CbsColors.primaryBrown.withValues(alpha: 0.06)),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: accent
-              ? (isDark
-                  ? CbsColors.brandGold.withValues(alpha: 0.45)
-                  : CbsColors.primaryBrown.withValues(alpha: 0.2))
-              : (isDark
-                  ? CbsColors.darkBorder.withValues(alpha: 0.9)
-                  : CbsColors.primaryBrown.withValues(alpha: 0.14)),
-        ),
-      ),
-      child: Text(
-        label.toUpperCase(),
-        style: verySmallStyle10.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
-          color: accent
-              ? (isDark ? CbsColors.brandGold : CbsColors.primaryBrown)
-              : (isDark
-                  ? CbsColors.darkTextSecondary
-                  : CbsColors.hintColor),
         ),
       ),
     );

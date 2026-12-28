@@ -8,6 +8,7 @@ import 'package:center_for_biblical_studies/features/courses/video_viewer_screen
 import 'package:center_for_biblical_studies/features/forum/group_chat_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
+import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/services/chat_notification_service.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
 import 'package:center_for_biblical_studies/shared/cached_remote_image.dart';
@@ -169,24 +170,50 @@ class _LessonPageState extends State<LessonPage>
     final lessonCount = _courseData?.lessons?.length ?? 0;
     final resources = _collectResources(l10n);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? CbsColors.darkSurface : CbsColors.white;
-    final borderColor = isDark
-        ? CbsColors.darkBorder.withValues(alpha: 0.9)
-        : CbsColors.primaryBrown.withValues(alpha: 0.2);
-    final titleColor =
-        isDark ? CbsColors.darkTextPrimary : CbsColors.primaryDark[800];
-    final bodyColor =
-        isDark ? CbsColors.darkTextSecondary : CbsColors.primaryDark[500];
+    // Wide screens put the cover, teacher and assignments beside the content.
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final t = DesktopTheme.of(context);
+    final cardColor =
+        wide ? t.surface : (isDark ? CbsColors.darkSurface : CbsColors.white);
+    final borderColor = wide
+        ? t.line
+        : (isDark
+            ? CbsColors.darkBorder.withValues(alpha: 0.9)
+            : CbsColors.primaryBrown.withValues(alpha: 0.2));
+    final titleColor = wide
+        ? t.ink
+        : (isDark ? CbsColors.darkTextPrimary : CbsColors.primaryDark[800]);
+    final bodyColor = wide
+        ? t.ink.withValues(alpha: 0.78)
+        : (isDark
+            ? CbsColors.darkTextSecondary
+            : CbsColors.primaryDark[500]);
     final tabIndicatorColor =
         isDark ? CbsColors.brandGold : CbsColors.primaryBrown;
 
-    return DesktopPageFrame(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: NestedScrollView(
+    void openAssignments() {
+      final courseId = _courseData?.id;
+      if (courseId == null) return;
+      final openInShell = widget.onOpenAssignments;
+      if (openInShell != null) {
+        openInShell(courseId);
+        return;
+      }
+      Get.to(() => CourseAssignmentsPage(courseId: courseId));
+    }
+
+    final content = NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) {
           return [
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            SliverToBoxAdapter(
+            if (wide && description.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(description, style: t.body(15, color: bodyColor)),
+                ),
+              ),
+            if (!wide) SliverToBoxAdapter(
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -252,16 +279,7 @@ class _LessonPageState extends State<LessonPage>
                       borderColor: isDark
                           ? CbsColors.primaryYellow
                           : CbsColors.primaryBrown,
-                      onPressed: () {
-                        final courseId = _courseData?.id;
-                        if (courseId == null) return;
-                        final openInShell = widget.onOpenAssignments;
-                        if (openInShell != null) {
-                          openInShell(courseId);
-                          return;
-                        }
-                        Get.to(() => CourseAssignmentsPage(courseId: courseId));
-                      },
+                      onPressed: openAssignments,
                       child: Text(
                         l10n.viewAssignments,
                         style: verySmallStyle12.copyWith(
@@ -314,18 +332,21 @@ class _LessonPageState extends State<LessonPage>
                     labelColor: tabIndicatorColor,
                     unselectedLabelColor: bodyColor,
                     indicatorColor: tabIndicatorColor,
-                    labelStyle: verySmallStyle12.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    unselectedLabelStyle: verySmallStyle12,
+                    labelStyle: (wide ? verySmallStyle15 : verySmallStyle12)
+                        .copyWith(fontWeight: FontWeight.w700),
+                    unselectedLabelStyle:
+                        wide ? verySmallStyle15 : verySmallStyle12,
+                    isScrollable: wide,
+                    tabAlignment: wide ? TabAlignment.start : null,
                     tabs: [
                       Tab(text: l10n.tabOverview),
                       Tab(text: l10n.resourcesLabel),
                       Tab(text: l10n.courseDiscussionLabel),
                     ],
                   ),
-                  backgroundColor:
-                      isDark ? CbsColors.darkBg : CbsColors.backgroundColor,
+                  backgroundColor: wide
+                      ? t.canvas
+                      : (isDark ? CbsColors.darkBg : CbsColors.backgroundColor),
                 ),
               ),
             ),
@@ -339,6 +360,7 @@ class _LessonPageState extends State<LessonPage>
               l10n: l10n,
               titleColor: titleColor,
               bodyColor: bodyColor,
+              textSize: wide ? 15 : 12,
             ),
             _ResourcesTab(
               resources: resources,
@@ -358,6 +380,131 @@ class _LessonPageState extends State<LessonPage>
             ),
           ],
         ),
+      );
+
+    if (!wide) {
+      return DesktopPageFrame(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+        child: content,
+      );
+    }
+
+    final course = _courseData;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (course != null) ...[
+            SizedBox(
+              width: 300,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 12, bottom: 24),
+                child: _CourseAside(
+                  course: course,
+                  l10n: l10n,
+                  onOpenAssignments: openAssignments,
+                ),
+              ),
+            ),
+            const SizedBox(width: 32),
+          ],
+          Expanded(child: content),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cover, teacher, lesson count and assignments, beside the course content.
+class _CourseAside extends StatelessWidget {
+  const _CourseAside({
+    required this.course,
+    required this.l10n,
+    required this.onOpenAssignments,
+  });
+
+  final CourseData course;
+  final AppLocalizations l10n;
+  final VoidCallback onOpenAssignments;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DesktopTheme.of(context);
+    final photo = (course.teacher?.pImage ?? '').trim();
+    final teacher = LessonPage._teacherDisplayName(course.teacher, l10n);
+
+    return Container(
+      decoration: t.card(radius: 18),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 170,
+            child: CourseCover(course: course, showTitle: false),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: t.line,
+                      backgroundImage: photo.isNotEmpty
+                          ? cachedRemoteImageProvider(photo)
+                          : null,
+                      child: photo.isNotEmpty
+                          ? null
+                          : Icon(Icons.person_outline_rounded, color: t.muted),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.teacherLabel,
+                            style: t.body(12, color: t.muted),
+                          ),
+                          Text(
+                            teacher,
+                            style: t.body(15, weight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                Divider(height: 32, color: t.line),
+                Row(
+                  children: [
+                    Icon(Icons.menu_book_rounded, size: 20, color: t.accent),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${course.lessons?.length ?? 0} ${l10n.lessonsLabel}',
+                      style: t.body(14, weight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: onOpenAssignments,
+                  icon: const Icon(Icons.assignment_outlined, size: 19),
+                  label: Text(l10n.viewAssignments),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: t.accent,
+                    foregroundColor: t.onAccent,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -415,8 +562,10 @@ class _OverviewTab extends StatelessWidget {
     required this.l10n,
     required this.titleColor,
     required this.bodyColor,
+    this.textSize = 12,
   });
 
+  final double textSize;
   final String learningObjectives;
   final AppLocalizations l10n;
   final Color? titleColor;
@@ -461,8 +610,9 @@ class _OverviewTab extends StatelessWidget {
                     RichTextContent(
                       html: learningObjectives,
                       textStyle: verySmallStyle12.copyWith(
+                        fontSize: textSize,
                         color: bodyColor,
-                        height: 1.4,
+                        height: 1.5,
                       ),
                     ),
                   ]),

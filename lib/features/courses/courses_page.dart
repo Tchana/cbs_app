@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:center_for_biblical_studies/data/controllers/data_controller.dart';
 import 'package:center_for_biblical_studies/data/courses/course_data.dart';
 import 'package:center_for_biblical_studies/features/assignments/assignment_page.dart';
@@ -8,6 +6,7 @@ import 'package:center_for_biblical_studies/features/courses/lesson_page.dart';
 import 'package:center_for_biblical_studies/l10n/app_localizations.dart';
 import 'package:center_for_biblical_studies/responsiveness/breakpoints.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_page_frame.dart';
+import 'package:center_for_biblical_studies/responsiveness/desktop_ui.dart';
 import 'package:center_for_biblical_studies/responsiveness/desktop_shell_controller.dart';
 import 'package:center_for_biblical_studies/services/recent_access_service.dart';
 import 'package:center_for_biblical_studies/services/supabase_service.dart';
@@ -34,7 +33,6 @@ class _CoursesPageState extends State<CoursesPage>
       TabController(length: 3, vsync: this);
 
   int _widgetIndex = 0;
-  int _desktopPage = 0;
   CourseData? selectedCourse;
   Worker? _searchWorker;
   Worker? _pendingCourseWorker;
@@ -57,7 +55,7 @@ class _CoursesPageState extends State<CoursesPage>
     fetchData();
     _searchWorker = ever<String>(_shell.searchQuery, (_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _desktopPage = 0);
+        if (mounted) setState(() {});
       });
     });
     _pendingCourseWorker = ever<CourseData?>(_shell.pendingCourse, (course) {
@@ -229,34 +227,6 @@ class _CoursesPageState extends State<CoursesPage>
     }).toList();
   }
 
-  int _desktopPageSize(BuildContext context) =>
-      Adaptive.courseColumns(context) * 2;
-
-  int _totalDesktopPages(BuildContext context, int itemCount) {
-    if (itemCount == 0) return 1;
-    return (itemCount / _desktopPageSize(context)).ceil();
-  }
-
-  List<CourseData> _paginatedCourses(
-    BuildContext context,
-    List<CourseData> courses, {
-    required int page,
-  }) {
-    final pageSize = _desktopPageSize(context);
-    final totalPages = _totalDesktopPages(context, courses.length);
-    final safePage = page.clamp(0, math.max(0, totalPages - 1)).toInt();
-    final start = safePage * pageSize;
-    if (start >= courses.length) return const [];
-    final end = math.min(start + pageSize, courses.length);
-    return courses.sublist(start, end);
-  }
-
-  void _setDesktopPage(int page, int totalPages) {
-    setState(() {
-      _desktopPage = page.clamp(0, math.max(0, totalPages - 1)).toInt();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n =
@@ -269,16 +239,12 @@ class _CoursesPageState extends State<CoursesPage>
         dataController.courses,
         _shell.searchQuery.value,
       );
-      final totalPages = _totalDesktopPages(context, filtered.length);
-      final effectivePage =
-          _desktopPage.clamp(0, math.max(0, totalPages - 1)).toInt();
-      final visibleCourses = isDesktop
-          ? _paginatedCourses(context, filtered, page: effectivePage)
-          : filtered;
 
       return Scaffold(
         backgroundColor:
-            isDark ? CbsColors.darkBg : CbsColors.backgroundColor,
+            isDesktop
+            ? DesktopTheme.of(context).canvas
+            : (isDark ? CbsColors.darkBg : CbsColors.backgroundColor),
         appBar: isDesktop
             ? null
             : AppBar(
@@ -312,22 +278,14 @@ class _CoursesPageState extends State<CoursesPage>
         body: SafeArea(
           child: DesktopPageFrame(
             padding: EdgeInsets.symmetric(
-              horizontal: isDesktop ? 20 : 20,
+              horizontal: isDesktop ? DesktopTheme.gutter : 20,
               vertical: 8,
             ),
             child: IndexedStack(
               index: _widgetIndex,
               children: [
                 isDesktop
-                    ? _buildDesktopCoursesBody(
-                        context,
-                        l10n,
-                        isDark,
-                        visibleCourses,
-                        filtered.length,
-                        totalPages,
-                        effectivePage,
-                      )
+                    ? _buildDesktopCoursesBody(context, l10n, filtered)
                     : _buildMobileCoursesBody(
                         context,
                         l10n,
@@ -371,43 +329,48 @@ class _CoursesPageState extends State<CoursesPage>
   Widget _buildDesktopCoursesBody(
     BuildContext context,
     AppLocalizations l10n,
-    bool isDark,
     List<CourseData> courses,
-    int totalMatches,
-    int totalPages,
-    int currentPage,
   ) {
+    final t = DesktopTheme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (totalMatches == 0)
-          Expanded(
-            child: Center(
-              child: Text(
-                l10n.noItemsFound,
-                style: smallStyle18.copyWith(
-                  color: isDark
-                      ? CbsColors.darkTextSecondary
-                      : CbsColors.hintColor,
-                ),
-              ),
-            ),
-          )
-        else ...[
-          Expanded(child: _coursesGrid(courses)),
-          _CoursesPaginationBar(
-            currentPage: currentPage,
-            totalPages: totalPages,
-            l10n: l10n,
-            isDark: isDark,
-            onPrevious: currentPage > 0
-                ? () => _setDesktopPage(currentPage - 1, totalPages)
-                : null,
-            onNext: currentPage < totalPages - 1
-                ? () => _setDesktopPage(currentPage + 1, totalPages)
-                : null,
+        const SizedBox(height: 18),
+        DesktopSectionHeader(
+          l10n.navCourses,
+          large: true,
+          detail: '${courses.length}',
+          trailing: IconButton(
+            onPressed: fetchData,
+            tooltip: l10n.refresh,
+            icon: const Icon(Icons.refresh_rounded),
+            color: t.accent,
           ),
-        ],
+        ),
+        Expanded(
+          child: courses.isEmpty
+              ? Center(
+                  child: Text(
+                    l10n.noItemsFound,
+                    style: t.body(15, color: t.muted),
+                  ),
+                )
+              : GridView.builder(
+                  padding: const EdgeInsets.only(top: 4, bottom: 32),
+                  itemCount: courses.length,
+                  gridDelegate:
+                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 310,
+                    mainAxisSpacing: 20,
+                    crossAxisSpacing: 20,
+                    mainAxisExtent: CourseTile.height,
+                  ),
+                  itemBuilder: (_, i) => CourseTile(
+                    course: courses[i],
+                    onTap: () => _openCourse(courses[i], l10n),
+                  ),
+                ),
+        ),
       ],
     );
   }
@@ -528,123 +491,6 @@ class _CoursesPageState extends State<CoursesPage>
       itemBuilder: (_, i) => CourseCard(
         courseData: courses[i],
         onPressed: () => open(courses[i]),
-      ),
-    );
-  }
-}
-
-class _CoursesPaginationBar extends StatelessWidget {
-  const _CoursesPaginationBar({
-    required this.currentPage,
-    required this.totalPages,
-    required this.l10n,
-    required this.isDark,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final int currentPage;
-  final int totalPages;
-  final AppLocalizations l10n;
-  final bool isDark;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = isDark ? CbsColors.brandGold : CbsColors.primaryBrown;
-    final disabled = isDark
-        ? CbsColors.darkTextSecondary.withValues(alpha: 0.45)
-        : CbsColors.hintColor.withValues(alpha: 0.55);
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _PaginationButton(
-            icon: Icons.chevron_left_rounded,
-            onPressed: onPrevious,
-            accent: accent,
-            disabled: disabled,
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: isDark ? CbsColors.darkSurface : Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: isDark
-                    ? CbsColors.darkBorder.withValues(alpha: 0.9)
-                    : CbsColors.creamDark,
-              ),
-            ),
-            child: Text(
-              l10n.pageCounter(currentPage + 1, totalPages),
-              style: smallStyle18.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: isDark
-                    ? CbsColors.darkTextPrimary
-                    : CbsColors.primaryBrown,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          _PaginationButton(
-            icon: Icons.chevron_right_rounded,
-            onPressed: onNext,
-            accent: accent,
-            disabled: disabled,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PaginationButton extends StatelessWidget {
-  const _PaginationButton({
-    required this.icon,
-    required this.onPressed,
-    required this.accent,
-    required this.disabled,
-  });
-
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final Color accent;
-  final Color disabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: enabled
-                ? accent.withValues(alpha: 0.12)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: enabled
-                  ? accent.withValues(alpha: 0.35)
-                  : disabled.withValues(alpha: 0.35),
-            ),
-          ),
-          child: Icon(
-            icon,
-            size: 22,
-            color: enabled ? accent : disabled,
-          ),
-        ),
       ),
     );
   }
