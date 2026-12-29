@@ -48,8 +48,8 @@ jobs:
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=cbs\nstoreFile=cbs-release.jks\n' \
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > android/key.properties
 
-      # arm64-only keeps the APK people download small.
-      - run: flutter build apk --release --target-platform android-arm64
+      # 64-bit and 32-bit ARM, so older phones can open the app too.
+      - run: flutter build apk --release --target-platform android-arm,android-arm64
 
       - name: Rename APK
         shell: bash
