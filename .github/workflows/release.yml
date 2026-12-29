@@ -49,7 +49,7 @@ jobs:
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > android/key.properties
 
       # 64-bit and 32-bit ARM, so older phones can open the app too.
-      - run: flutter build apk --release --target-platform android-arm,android-arm64
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --split-debug-info=build/symbols
 
       - name: Rename APK
         shell: bash

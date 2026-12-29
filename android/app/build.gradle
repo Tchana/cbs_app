@@ -72,11 +72,25 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            // Compress native code inside the APK: a much smaller download.
+            useLegacyPackaging true
+        }
+    }
+
     buildTypes {
         release {
             // Falls back to debug keys only when android/key.properties is absent (local builds without the keystore).
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
+    }
+}
+
+// No phone needs the x86 libraries. Debug builds keep them for the emulator.
+androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(['lib/x86/**', 'lib/x86_64/**'])
     }
 }
 
